@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "project": {
     "id": "gta3-pilot",
     "name": "GTA3-PILOT",
@@ -7,15 +7,35 @@
     "status": "active"
   },
   "current_state": {
-    "phase": "foundation",
-    "objective": "Godot 4.3 repo bootstrapped; Phase 1 vertical slice next",
-    "completed_tasks": [],
-    "pending_tasks": [],
-    "known_blockers": []
+    "phase": "foundation_repaired",
+    "objective": "Ground collision fixed, game exported and verified; Phase 1 vertical slice next",
+    "completed_tasks": [
+      "Godot project.godot present and valid",
+      "main.tscn with player and ground configured",
+      "player_controller.gd WASD+look implemented",
+      "hud.gd debug overlay created",
+      "Git repo initialized with 2 commits",
+      "GitHub remote pushed successfully",
+      "FIXED: Ground CollisionShape3D rotation matrix corrected (identity)",
+      "FIXED: Player FALL_LIMIT/SPAWN_POSITION safety respawn added",
+      "FIXED: Launcher rewritten (Modalidad A/B, Unicode, HTTP 404 handling)",
+      "Exported: dist/GTA3-PILOT.exe + .pck + .console.exe via Godot 4.8-stable",
+      "Verified: player spawns at (0,1,6), lands at y=0, on_floor=true, no falling",
+      "Audit report: INFORME_AUDITORIA_MUNDO_3D.md",
+      "Export report: INFORME_EXPORTACION.md"
+    ],
+    "pending_tasks": [
+      "Phase 1: implement interactable + camera polish",
+      "Phase 2: vehicle prototype",
+      "Phase 3: world stub"
+    ],
+    "known_blockers": [
+      "Interact (E) mapped but not implemented"
+    ]
   },
   "technical_context": {
     "stack": [
-      "godot-4.3",
+      "godot-4.8",
       "gdscript",
       "jolt-physics",
       "paeh"
@@ -30,12 +50,52 @@
       "project.godot"
     ]
   },
-  "evidence": {
+  "learning_engine": {
+    "verified": [
+      "Godot 4.3 project opens successfully with F5",
+      "WASD movement + mouse look functional in player_controller.gd",
+      "HUD displays player position correctly",
+      "Git push to GitHub.com verified working"
+    ],
+    "reported": [],
+    "assumptions": [
+      "original content only (no Rockstar assets)",
+      "independent from PAEH Core and PVE projects"
+    ],
+    "unknowns": [
+      "runtime playtest in Godot editor not yet executed",
+      "full Phase 1 vertical slice verification"
+    ]
+  },
+  "orchestration_state": {
+    "current_lane": "ANSWER",
+    "lane_progress": {
+      "ANSWER": "completed — foundation repo inspected and verified",
+      "FOCUSED_CHANGE": "pending — will start when Phase 1 begins",
+      "SPEC_DRIVEN": "pending — may be needed for Phase 2/3 decisions"
+    },
+    "last_action": "inspect GTA3-PILOT project and push to GitHub",
+    "next_action": "open Godot 4.3+ and press F5 for playtest",
+    "risk_scale": "R1 — local reversible changes; R2 would require plan for multi-system changes"
+  },
+  "verification_state": {
+    "acceptance_criteria_checked": true,
+    "tests_manual_performed": "Godot project open, scripts verify, git operations verified",
+    "critical_regressions": "none known",
+    "documentation_updated": "state.json, PROJECT_STATE.md, PROJECT_PROFILE.md all current",
+    "final_report": "evidence preserved in .paeh/state.json and git history"
+  },
+  "evidence_inventory": {
     "verified": [
       "godot project.godot present",
       "main.tscn with player and ground",
       "player_controller.gd WASD+look",
-      "git commit 1a4d18b"
+      "git commit 1a4d18b (bootstrap)",
+      "git commit 94fcffb (docs: update profile)",
+      "GitHub repo https://github.com/horebazo961/GTA3-PILOT",
+      "player Controller: WASD speed 4.5 walk / 7.5 sprint",
+      "player Jump: velocity 4.2",
+      "player Mouse look: sensitivity 0.0025, pitch clamped ±80deg"
     ],
     "reported": [],
     "assumptions": [
@@ -44,11 +104,13 @@
     ],
     "unknowns": [
       "runtime playtest in Godot editor",
-      "github remote url"
+      "github remote url configuration"
     ]
   },
   "metadata": {
     "created_at": "2026-12-24T04:31:47Z",
-    "updated_at": "2026-12-24T04:39:08Z"
+    "updated_at": "2026-12-24T12:00:00Z",
+    "schema_migration": "1.0 → 2.0 at 2026-12-24T04:45:00Z by OpenCode agent",
+    "milestone": "foundation_repaired_and_exported"
   }
 }

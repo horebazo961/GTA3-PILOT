@@ -6,6 +6,8 @@ const WALK_SPEED := 4.5
 const SPRINT_SPEED := 7.5
 const JUMP_VELOCITY := 4.2
 const MOUSE_SENSITIVITY := 0.0025
+const FALL_LIMIT := -50.0  # Si el jugador cae por debajo de esta altura, reaparece
+const SPAWN_POSITION := Vector3(0, 1, 6)  # Posición inicial del jugador
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _yaw: float = 0.0
@@ -17,6 +19,12 @@ var _pitch: float = 0.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	print("[DEBUG] Player _ready at: ", global_position)
+	print("[DEBUG] Gravity: ", gravity)
+	# Verificar que el jugador esté sobre el terreno
+	if global_position.y < FALL_LIMIT:
+		global_position = SPAWN_POSITION
+		print("[DEBUG] Was below limit, respawned at: ", global_position)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -34,7 +42,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+var _debug_timer: float = 0.0
+
+
 func _physics_process(delta: float) -> void:
+	_debug_timer += delta
+	if _debug_timer >= 1.0:
+		_debug_timer = 0.0
+		print("[DEBUG] pos=", global_position, " vel=", velocity, " on_floor=", is_on_floor())
+
+	# Verificar si el jugador cayó al infinito
+	if global_position.y < FALL_LIMIT:
+		global_position = SPAWN_POSITION
+		velocity = Vector3.ZERO
+		print("[DEBUG] Fell below limit! Respawning at: ", SPAWN_POSITION)
+		return
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
