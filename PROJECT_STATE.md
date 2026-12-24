@@ -4,31 +4,36 @@
 
 ## Current objective
 
-Complete onboarding: obtain repository location, inspect real tree, freeze architecture proposal and roadmap. **No gameplay implementation in this phase.**
+Foundation repo ready. Next: Phase 1 vertical slice (interactable + polish) when authorized.
 
 ## Stack and versions
 
-- UNKNOWN (repository not available)
+- Godot 4.3+ / Forward Plus
+- GDScript
+- Jolt Physics
+- PAEH Context Engine
 
 ## Architecture snapshot
 
-- Conceptual modules listed in `docs/architecture/CONCEPTUAL_MODULES.md`
-- No code modules verified yet
+- `scenes/main.tscn` — ground, blocks, player, HUD
+- `scripts/player/player_controller.gd` — movement + mouse look
+- `scripts/core/hud.gd` — debug overlay
+- Reserved: camera/, world/, vehicle/, assets/*
 
 ## Working tree status
 
-- Onboarding package only under `artifacts/GTA3-PILOT/`
-- No game engine project files
+- Git `main` @ bootstrap commit
+- Remote: none yet
 
 ## Known issues / risks
 
-- Repository URL missing (blocker for inspection)
-- Engine choice not decided (Godot / Unity / Unreal / other)
-- Scope of “GTA III–inspired” must stay original-content
+- Godot editor playtest not run in this sandbox
+- Interact (E) mapped but not implemented
+- No GitHub remote
 
 ## Next actions
 
-1. Owner provides repository URL or authorizes empty repo creation
-2. Inspect engine, scenes, scripts, assets
-3. Fill UNKNOWN fields in `.paeh/state.json` with VERIFIED data
-4. Accept or revise Phase 0 of the roadmap
+1. Open in Godot 4.3+ and press F5
+2. Create GitHub repo and push when desired
+3. Phase 1: interactable + camera polish
+4. Update PAEH state after verified milestones

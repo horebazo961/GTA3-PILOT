@@ -2,7 +2,7 @@
 
 **ID:** gta3-pilot  
 **Name:** GTA3-PILOT  
-**Status:** active (onboarding)  
+**Status:** active  
 **Managed by:** PAEH Core (Context Engine schema 1.0)
 
 ## Goal
@@ -18,42 +18,26 @@ Develop an **original** 3D urban open-world game inspired by the *experience* of
 
 ## Repository location
 
-**UNKNOWN** as of 2026-12-24.
-
-Searched:
-
-- Local workspace (`/home/workdir/artifacts`, related trees)
-- Public GitHub under likely user namespaces
-
-**Result:** no GTA3-PILOT repository available in this environment.
-
-**Action required from owner:** provide clone URL or authorize creation of a new empty repository.
+**Local:** `/home/workdir/artifacts/GTA3-PILOT`  
+**Git:** branch `main`, commit `1a4d18b`  
+**Remote:** not configured (create on GitHub and `git remote add origin <url>` when ready)
 
 ## Engine
 
 | Field | Value | Classification |
 |-------|--------|----------------|
-| Engine | UNKNOWN | UNKNOWN |
-| Version | UNKNOWN | UNKNOWN |
-| Main scene | UNKNOWN | UNKNOWN |
-| Existing playable build | UNKNOWN | UNKNOWN |
-
-No engine files were inspected because no pilot repository was present.
+| Engine | Godot | VERIFIED |
+| Version | 4.3+ (Forward Plus) | VERIFIED |
+| Main scene | `res://scenes/main.tscn` | VERIFIED |
+| Playable foundation | Walk + look + jump on test ground | VERIFIED (source; run in Godot editor) |
 
 ## Related projects (independent)
 
-| Project | Path / notes | Relation |
-|---------|--------------|----------|
+| Project | Path | Relation |
+|---------|------|----------|
 | PAEH Core | `artifacts/PAEH_CORE_v0.3` | Harness only |
-| PVE | `artifacts/PVE` (Godot 4.3) | Different product (training simulator); must not share state |
+| PVE | `artifacts/PVE` | Different product |
 
 ## PAEH state
 
-Path: `.paeh/state.json`  
-Initialized via:
-
-```bash
-PYTHONPATH=<paeh-core> python -m paeh init --project-root <gta3-root> \
-  --id gta3-pilot --name "GTA3-PILOT" \
-  --description "Original 3D urban open-world game inspired by GTA III"
-```
+`.paeh/state.json`
