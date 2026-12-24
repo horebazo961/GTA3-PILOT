@@ -1,0 +1,41 @@
+# Godot 4+
+.godot/
+*.translation
+.import/
+export.cfg
+export_presets.cfg
+*.import
+
+# System / OS
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Build / export
+build/
+dist/
+*.apk
+*.aab
+*.exe
+*.x86_64
+*.app
+*.zip
+*.tar.gz
+
+# Local overrides / secrets
+*.local
+secrets.*
+.env
+.env.*
+
+# Python cache (PAEH tooling)
+__pycache__/
+*.pyc
+.venv/
