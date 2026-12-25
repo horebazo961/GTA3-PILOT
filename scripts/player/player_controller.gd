@@ -7,7 +7,7 @@ const SPRINT_SPEED := 7.5
 const JUMP_VELOCITY := 4.2
 const MOUSE_SENSITIVITY := 0.0025
 const FALL_LIMIT := -50.0  # Si el jugador cae por debajo de esta altura, reaparece
-const SPAWN_POSITION := Vector3(0, 1, 6)  # Posición inicial del jugador
+const SPAWN_POSITION := Vector3(3, 1.2, 3)  # Street near district origin
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _yaw: float = 0.0
