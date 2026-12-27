@@ -1,0 +1,21 @@
+Línea base Alpha 1.1 — 2026-12-27
+Rama: feat/playable-alpha-1.1 @ 6f6c7dc (origin/main = c1d157c)
+Godot: 4.8.stable
+
+Comandos ejecutados desde la raíz del repo (sin modificar código):
+  Godot_v4.8-stable_win64_console.exe --headless --path . --import
+  Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_weapons_inventory.gd
+  Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_audio_phase21.gd
+  Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_alpha_gameplay.gd
+  Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_spawn_protection.gd
+  python test_syntax.py
+
+Resultados:
+  import   exit=0 ERROR=0 stderr=0B
+  weapons  exit=0 ERROR=0 stderr=0B    RESULTADO: 41/41 pruebas correctas | TODAS LAS PRUEBAS OK
+  audio    exit=0 ERROR=0 stderr=0B    RESULT  passes=22 fails=0
+  alpha    exit=0 ERROR=0 stderr=133B  RESULTADO: 40/40 pruebas correctas | TODAS LAS PRUEBAS OK
+  spawn    exit=0 ERROR=0 stderr=133B  RESULTADO: 16/16 | TODAS LAS PRUEBAS OK
+  syntax   exit=0 [OK] Sintaxis CORRECTA (launcher.py)
+
+stderr de alpha/spawn: "ObjectDB instances were leaked at exit" (aviso preexistente de Alpha 1.0).
