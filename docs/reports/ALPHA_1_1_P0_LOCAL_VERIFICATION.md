@@ -4,7 +4,7 @@
 - **Repositorio:** `C:\Users\DELL\OneDrive\Escritorio\H\...1_Actualizacion\Dias\22-23-24_12_26\GTA3-PILOT\GTA3-PILOT`.
 - **Rama:** `feat/playable-alpha-1.1`, creada desde `origin/main` = `c1d157c27664da1ec3d3b40c49873a812f40d490`. Se le quitó el upstream (`git branch --unset-upstream`) para que un `git push` accidental no apunte a `origin/main`.
 - **Parche de entrada:** `C:\Users\DELL\OneDrive\Escritorio\H\...1_Actualizacion\Dias\26_12_26\GTA3-PILOT-alpha1.1-p0.patch` (9.765 bytes, LF, 230 líneas, sin BOM).
-- **Estado:** corrección aplicada y validada en local (headless + GUI real). **No se ha hecho push ni merge** (según instrucción). Los commits son locales en `feat/playable-alpha-1.1`.
+- **Estado:** corrección aplicada y validada en local (headless + GUI real). Ejecutable Windows re-exportado con el P0 (2026-12-26 23:48) y verificado en ejecución real (§10). **No se ha hecho push ni merge** (según instrucción). Los commits son locales en `feat/playable-alpha-1.1`.
 
 ## 1. Resumen ejecutivo
 
@@ -19,10 +19,11 @@
 | `tests/test_spawn_protection.gd` (nuevo, 16 comprobaciones) | ✅ exit 0, **16/16**, stderr vacío. |
 | `test_syntax.py` (en la raíz del repo) | ✅ exit 0, `[OK] Sintaxis CORRECTA` (`launcher.py`). |
 | Validación gráfica real (Godot 4.8 GUI, ventana `GTA3-PILOT (DEBUG)`) | ✅ Indicador visible y cuenta atrás; spawn sobre calle; HP 100/100 sin daño durante las 4 ventanas de protección observadas; combate reanudado justo al expirar; nueva protección tras cada muerte. |
-| Export a Windows con el P0 | ⏳ **No realizado** (no se pidió). `dist\GTA3-PILOT.exe` sigue siendo el build de Alpha 1.0; no incluye el P0. |
+| Export a Windows con el P0 | ✅ **Realizado** (2026-12-26 23:48, `--export-debug "Default"`): exit 0, 0 `ERROR`, 43,7 s. `dist\GTA3-PILOT.exe` (98.443.264 bytes, SHA-256 `7DAEF069…6DF`) + `.pck` (149.340 bytes) + `.console.exe`. Verificado en ejecución real (§10). |
+| Verificación del ejecutable exportado | ✅ Ventana real `GTA3-PILOT (DEBUG)`; indicador `PROTECCION DE RESPAWN` con cuenta atrás, expiración, daño tras expirar y protección nueva tras morir y reaparecer en la calle (`pos (6.1, 0.0, 1.5)`, `Muertes 1`, `6.3 s`). 2 tandas, 40 capturas, stderr 0 bytes. |
 | Push / merge | ⏳ No realizados (por instrucción). |
 
-Los logs completos y las 57 capturas de la validación gráfica están en `docs/reports/evidence/alpha1_1/`.
+Los logs completos y las 57 capturas de la validación gráfica en editor están en `docs/reports/evidence/alpha1_1/`; la exportación y las capturas del exe están en la misma carpeta (§10 y §9).
 
 ## 2. Punto de partida (protección de cambios)
 
@@ -139,7 +140,7 @@ Nota sobre las pruebas probabilísticas: `get_player_spawn()` muestrea 32 candid
 - **Localización de ventana por PID** del proceso Godot lanzado (prefijo `GTA3-PILOT (`).
 - **Capturas:** 57 PNG (`docs/reports/evidence/alpha1_1/playtest/g01_inicio.png` … `g57_t760.png`) cada 0,8 s al principio, luego cada 1,2 s y finalmente cada 2 s, hasta 76,1 s de guion. `t0` = 5,5 s del guion (instante en que la ventana está en primer plano; el `--print-fps` y el reloj del HUD sitúan el inicio de partida ~0,5 s antes).
 - **Logs:** `playtest/gui11_stdout.log` (2.473 bytes) y `playtest/gui11_stderr.log` (**0 bytes**).
-- **Esto es el proyecto modificado ejecutado con la binaria GUI, no el ejecutable exportado** (`dist\GTA3-PILOT.exe` sigue siendo el build de Alpha 1.0; no se re-exportó).
+- **Esto es el proyecto modificado ejecutado con la binaria GUI** (validación hecha antes de re-exportar). La verificación del **ejecutable exportado** con el P0 se documenta aparte en §10.
 
 ### 6.2 Incidencia en el primer intento (descartado)
 
@@ -198,7 +199,7 @@ El reloj del HUD pasa de `DM 2:59` (g01) a `DM 1:49` (g57): 70 s de partida entr
 ## 7. Limitaciones y riesgos residuales
 
 1. **El parche original no se aplicó literalmente** (es inválido como diff). Se aplicó una corrección equivalente sobre el código real; el diff resultante está en `evidence/alpha1_1/cambios_alpha1_1_p0.patch`.
-2. **No se re-exportó el ejecutable Windows.** `dist\GTA3-PILOT.exe` sigue siendo el build Alpha 1.0 (22:32:40) sin el P0. La validación gráfica usó el proyecto con la binaria GUI de Godot 4.8. Si se quiere «jugar» con el P0 fuera del editor, habrá que exportar de nuevo.
+2. **Ejecutable Windows re-exportado y verificado solo en observación inicial:** `dist\GTA3-PILOT.exe` (23:48) es un build **debug** (consola + `(DEBUG)`), no release, y no está firmado ni versionado. La verificación en el exe fue pasiva (jugador inactivo): cubre protección inicial, expiración y un respawn; la segunda tanda se interrumpió a los 28,8 s de observación porque VS Code robó el foco (el guion abortó sin capturar otra ventana; no faltaba ningún hito). La partida larga de 76 s se hizo sobre el proyecto en editor (§6), no sobre el exe.
 3. **Validación gráfica con jugador inactivo:** se comprobaron indicador, spawn, ausencia de daño durante la protección, reanudación del combate y protección tras morir. No se probó en GUI mover al jugador, disparar, entrar en vehículo ni la perspectiva TPS durante la protección (la lógica correspondiente está cubierta por headless o solo por revisión de código).
 4. **Temporizador dentro del vehículo:** el descuento se movió antes del retorno de `_in_vehicle` para que no se congele al conducir; es una mejora sobre el parche y no tiene una prueba automatizada específica de vehículo (sí se ejecuta T19–T25 de alpha, que entran/salen del coche con la protección activa/vencida, sin errores).
 5. **Puerta de daño en `DamageSystem`:** toda la fuente de daño de juego actual (disparo NPC) pasa por `DamageSystem.apply_damage`. Una llamada directa a `HealthComponent.apply_damage()` se saltaría la protección; hoy no existe tal llamada en código de juego (solo tests y `DamageSystem`).
@@ -222,9 +223,16 @@ $godot = "C:\Users\DELL\Tools\Godot\Godot_v4.8-stable_win64_console.exe"
 python test_syntax.py
 # Validación gráfica (proyecto con binaria GUI; el jugador queda inmóvil):
 & "C:\Users\DELL\Tools\Godot\Godot_v4.8-stable_win64.exe" --path . --print-fps
+# Exportación Windows debug (con el P0; limpieza previa de artefactos):
+& $godot --headless --path . --import
+Remove-Item .godot\exported -Recurse -Force
+Get-ChildItem dist -Force | Remove-Item -Recurse -Force
+& $godot --headless --path . --export-debug "Default" "dist\GTA3-PILOT.exe"
+# Verificación del exe exportado (jugador inmóvil, ventana por PID del hijo):
+& ".\dist\GTA3-PILOT.console.exe" --print-fps
 ```
 
-Guiones de automatización usados (fuera del repo, en `%TEMP%\opencode`): `playtest11.ps1` (lanzamiento + capturas por PID, sin entrada sintética; el `playtest10.ps1` inicial quedó descartado), `gta3_auto.ps1` (helpers Win32) y `analiza_patch.py` (recuento de hunks del parche).
+Guiones de automatización usados (fuera del repo, en `%TEMP%\opencode`): `playtest11.ps1` (validación en editor; el `playtest10.ps1` inicial quedó descartado), `playtest_exe.ps1` y `playtest_exe_respawn.ps1` (verificación del exe exportado), `gta3_auto.ps1` (helpers Win32) y `analiza_patch.py` (recuento de hunks del parche).
 
 ## 9. Evidencia
 
@@ -236,5 +244,82 @@ Todo en `docs/reports/evidence/alpha1_1/` (ignorado por Godot gracias a `docs/re
 - `cambios_alpha1_1_p0.patch` — diff correcto de la corrección (9 archivos) frente a `origin/main`, UTF-8/LF, aplicable en reverso sobre el árbol de trabajo.
 - `playtest/g01_inicio.png` … `g57_t760.png` — 57 capturas de la ejecución GUI válida (ventana `GTA3-PILOT (DEBUG)`).
 - `playtest/gui11_stdout.log` / `playtest/gui11_stderr.log` — salida de la ejecución GUI válida.
+- `11_import_pre_export.log` / `.stderr.log` — importación headless previa a la exportación (stderr 0 bytes).
+- `12_export_windows.log` / `.stderr.log` — exportación Windows debug `--export-debug "Default"` (stderr 0 bytes).
+- `13_dist_sha256.txt` — SHA-256, tamaño y fecha de los tres artefactos de `dist/` exportados con el P0.
+- `playtest_exe/e01_inicio.png` … `e15_t070.png` (15 PNG) + `exe_stdout.log` / `exe_stderr.log` — tanda A del exe: protección inicial, expiración y primer daño.
+- `playtest_exe_respawn/r01_inicio.png` … `r25_t288.png` (25 PNG) + `exe_stdout.log` / `exe_stderr.log` — tanda B del exe: protección inicial, expiración, daño progresivo, muerte y respawn con protección nueva.
 
-Capturas clave: `g01_inicio` (spawn sobre calle + indicador 6.4 s), `g15_t112`/`g16_t120` (0.9/0.1 s, HP 100), `g17_t128` (sin indicador, HP 88), `g20_t166` (muerte 1 → respawn + 6.7 s), `g26_t238` (expiración del ciclo 2 → HP 88), `g29_t274` (respawn en la calle vertical + 6.9 s), `g40_t420` (tercer respawn en el extremo este), `g49_t600`/`g57_t760` (cuarto ciclo y estado final).
+Capturas clave en editor: `g01_inicio` (spawn sobre calle + indicador 6.4 s), `g15_t112`/`g16_t120` (0.9/0.1 s, HP 100), `g17_t128` (sin indicador, HP 88), `g20_t166` (muerte 1 → respawn + 6.7 s), `g26_t238` (expiración del ciclo 2 → HP 88), `g29_t274` (respawn en la calle vertical + 6.9 s), `g40_t420` (tercer respawn en el extremo este), `g49_t600`/`g57_t760` (cuarto ciclo y estado final). Capturas clave del exe: `playtest_exe/e01_inicio` (5.8 s), `playtest_exe/e12_t055` (0.4 s), `playtest_exe/e13_t060`/`e14_t065` (sin indicador, 100 → 88), `playtest_exe_respawn/r20_t228`/`r21_t240` (16/100, `Muertes 0`), `playtest_exe_respawn/r22_t252` (respawn en `(6.1, 0, 1.5)` + 6.3 s, `Muertes 1`), `r25_t288` (2.7 s).
+
+## 10. Exportación a Windows y verificación del ejecutable (Alpha 1.1 P0)
+
+### 10.1 Exportación
+
+Comandos ejecutados desde la raíz del repo con `Godot_v4.8-stable_win64_console.exe`:
+
+```powershell
+& $godot --headless --path . --import
+Remove-Item .godot\exported -Recurse -Force
+Get-ChildItem dist -Force | Remove-Item -Recurse -Force
+& $godot --headless --path . --export-debug "Default" "dist\GTA3-PILOT.exe"
+```
+
+| Paso | Resultado | Log |
+|---|---|---|
+| Importación headless previa | exit 0, 0 `ERROR`, 0 `WARNING`, 2 `[ DONE ]` | `11_import_pre_export.log` / `.stderr.log` (0 bytes) |
+| Limpieza de artefactos previos | `.godot\exported` y `dist\*` (build Alpha 1.0 de 22:32:40) eliminados antes de exportar | — |
+| Exportación debug Windows (`preset` `Default`) | exit 0, 0 `ERROR`, `[ DONE ] savepack`, **43,7 s** | `12_export_windows.log` / `.stderr.log` (0 bytes) |
+
+Artefactos resultantes (`13_dist_sha256.txt`; `dist/` está ignorado por git, los binarios no se versionan):
+
+| Fichero | Bytes | Hora local | SHA-256 |
+|---|---|---|---|
+| `dist\GTA3-PILOT.exe` | 98.443.264 | 2026-12-26 23:48:19 | `7DAEF069664E48DDEB512C1C1348FFC8D137DBB9A824807A8B7FD69846D606DF` |
+| `dist\GTA3-PILOT.pck` | 149.340 | 2026-12-26 23:48:20 | `518CA0EFE21AAD0DF2C92D100D1997B4BEE7C1014FFC7843286E82E3BE3D3570` |
+| `dist\GTA3-PILOT.console.exe` | 68.809 | 2026-12-26 23:48:20 | `228878BC7BB1A82086880CA6FD6858F4607AB310022C1FAAE62F3F09116C373C` |
+
+### 10.2 Verificación en ejecución real del exe
+
+- **Método:** `dist\GTA3-PILOT.console.exe --print-fps` con stdout/stderr redirigidos; la ventana del **proceso hijo** `GTA3-PILOT.exe` se localiza por PID (título `GTA3-PILOT (DEBUG)`, 1280×720 en (20,0)). Jugador inmóvil, sin teclado ni ratón sintéticos; capturas `CopyFromScreen` con la misma guarda de foco que §6.
+- **Incidencia descartada:** el primer intento del guion encontró a los 0,4 s la ventana de consola del wrapper (`GTA3-PILOT.console.exe`, título `GTA3-PILOT`), capturó 6 PNG negros y abortó cuando la ventana real tomó el foco. Se borraron y no forman parte de la evidencia; el guion se corrigió para localizar el PID del hijo (y se añadió reintento de reenfoque y diagnóstico de la ventana que roba el foco).
+- La vista inicial del exe (HUD, horizonte y calle) coincide con la del editor en `playtest/g01_inicio.png`.
+
+**Tanda A — protección inicial y expiración** (`playtest_exe/`, 15 PNG, ventana a 5,1 s del lanzamiento, `t0` = 5,5 s; `exe_stdout.log`, `exe_stderr.log` 0 bytes):
+
+| Captura | s desde `t0` | HUD |
+|---|---|---|
+| `e01_inicio` | 0,0 | `pos (3.0, 0.0, 3.0)` · HP **100/100** · `DM 2:58 \| Kills 0/15 \| Muertes 0` · **`PROTECCION DE RESPAWN 5.8 s`** · `Desarmado` |
+| `e10_t045` | 4,5 | `1.3 s` · HP 100/100 · Muertes 0 · `DM 2:54` |
+| `e12_t055` | 5,5 | **`0.4 s`** · HP 100/100 · Muertes 0 |
+| `e13_t060` | 6,0 | **Sin indicador** · HP 100/100 · Muertes 0 |
+| `e14_t065` | 6,5 | Sin indicador · HP **88/100** (primer impacto tras expirar) |
+| `e15_t070` | 7,0 | Sin indicador · HP 88/100 · `DM 2:52` |
+
+El guion abortó a los 14,1 s de reloj al intentar la captura siguiente porque otra ventana tomó el foco (no se capturó nada ajeno).
+
+**Tanda B — muerte y respawn** (`playtest_exe_respawn/`, 25 PNG, ventana a 4,7 s, `t0` = 5,3 s; `exe_stdout.log`, `exe_stderr.log` 0 bytes):
+
+| Captura | s desde `t0` | HUD |
+|---|---|---|
+| `r01_inicio` | 0,0 | `pos (3.0, 0.0, 3.0)` · HP 100/100 · `DM 2:58 \| Muertes 0` · **`PROTECCION DE RESPAWN 5.7 s`** |
+| `r07_t072` | 7,2 | Sin indicador · HP 100/100 · Muertes 0 |
+| `r12_t132` | 13,2 | Sin indicador · HP 76/100 · `DM 2:45` · Muertes 0 |
+| `r15_t168` | 16,8 | HP 40/100 · `DM 2:42` |
+| `r18_t204` | 20,4 | HP 28/100 · `DM 2:38` |
+| `r20_t228` | 22,8 | HP **16/100** · Muertes 0 |
+| `r21_t240` | 24,0 | HP 16/100 · Muertes 0 |
+| `r22_t252` | 25,2 | **`pos (6.1, 0.0, 1.5)`** · HP **100/100** · **`Muertes 1`** · **`PROTECCION DE RESPAWN 6.3 s`** → muerte y respawn sobre la calle horizontal |
+| `r23_t264` | 26,4 | `5.1 s` · HP 100/100 · Muertes 1 |
+| `r24_t276` | 27,6 | `3.9 s` · HP 100/100 · Muertes 1 |
+| `r25_t288` | 28,8 | `2.7 s` · HP 100/100 · `Muertes 1` · `pos (6.1, 0.0, 1.5)` · `DM 2:30` |
+
+El guion se detuvo al intentar la captura de 30,0 s (37,5 s de reloj) porque VS Code pasó a primer plano; el reintento de reenfoque falló y abortó sin capturar otra ventana. Todos los hitos pedidos ya estaban capturados.
+
+- **Logs:** ambas tandas con `[DistrictGenerator] Generated 5x5 blocks (seed=42)`, `[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)` y `[ALPHA] Bootstrap OK`; **0 `ERROR` / 0 `WARNING`**; stderr **0 bytes**. FPS: tanda A 7 muestras (60–61, media 60,1); tanda B 34 muestras (13–61, media 57,7; el mínimo coincide con la pérdida de foco/cierre).
+- **Conclusión:** `dist\GTA3-PILOT.exe` (23:48) incluye el P0: protección inicial con cuenta atrás y expiración, daño solo después de expirar, y protección nueva tras morir y reaparecer sobre la calle.
+
+### 10.3 Cómo jugar
+
+- Doble clic en `dist\GTA3-PILOT.exe` (build **debug**; para ver logs, `dist\GTA3-PILOT.console.exe` desde una consola).
+- Controles (los mismos de Alpha 1.0): `WASD` mover · ratón mirar (clic izq. disparar, clic der. apuntar) · `Espacio` saltar · `Shift` sprintar · `E` interactuar / inventario / entrar o salir del vehículo · `F` recoger objeto · `R` recargar · `1/2/3` selector de arma · `V` cámara TPS/FPS · `Esc` cursor libre.
