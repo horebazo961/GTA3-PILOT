@@ -30,10 +30,21 @@ func _ok(id: String, cond: bool, detail: String = "") -> void:
 func _run() -> void:
 	var scene: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
+	# GameBootstrap crea NPC/vehículo/Match dos frames después: esperar a que
+	# exista el spawner y desactivar la IA de NPC para aislar esta suite
+	# (prueba armas/inventario, no la IA del Deathmatch).
+	for i in 240:
+		await process_frame
+		if scene.has_node("NpcSpawner") and get_nodes_in_group("npc").size() >= 6:
+			break
 	for i in 6:
 		await physics_frame
-
+	for n in get_nodes_in_group("npc"):
+		n.set_physics_process(false)
+	# Cualquier disparo NPC de los primeros frames no debe contaminar las
+	# aserciones de salud de esta suite.
 	var player: CharacterBody3D = scene.get_node("Player")
+	(scene.get_node("Player/Health") as HealthComponent).reset_to_full()
 	var wm: WeaponManager = scene.get_node("Player/WeaponManager")
 	var health: HealthComponent = scene.get_node("Player/Health")
 	var spawner: WeaponSpawner = scene.get_node("WeaponSpawner")
