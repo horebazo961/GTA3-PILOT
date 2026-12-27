@@ -1,0 +1,9 @@
+# Codigos de salida - Fase 5 (headless) y Fase 7 (export) - 2026-12-26 22:32:43
+# godot=C:\Users\DELL\Tools\Godot\Godot_v4.8-stable_win64_console.exe
+import_editor|0
+test_weapons_inventory|0
+test_audio_phase21|0
+test_alpha_gameplay|0
+test_syntax|0
+import_pre_export|0
+export_windows_debug|0
