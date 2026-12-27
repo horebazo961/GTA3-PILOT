@@ -42,6 +42,8 @@ var _sfx: AudioStreamPlayer
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Colisiones sólidas del jugador: mundo (1), vehículos (4) y NPC (8).
+	collision_mask = 1 | 4 | 8
 	if global_position.y < FALL_LIMIT:
 		global_position = SPAWN_POSITION
 	weapon_manager.setup(camera, self, health)
@@ -133,7 +135,8 @@ func _physics_process(delta: float) -> void:
 			var dir := -camera.global_transform.basis.z
 			var result: Dictionary = weapon_manager.request_fire(from, dir, 0.55 if _ads else 1.0)
 			if result.get("ok", false) and weapon_manager.get_current() != null:
-				_recoil_offset -= deg_to_rad(weapon_manager.get_current().recoil_deg) * (0.55 if _ads else 1.0)
+				# Retroceso hacia ARRIBA (positivo en rotation.x = mirar arriba).
+				_recoil_offset += deg_to_rad(weapon_manager.get_current().recoil_deg) * (0.55 if _ads else 1.0)
 	_recoil_offset = move_toward(_recoil_offset, 0.0, delta * 6.0)
 	camera_pivot.rotation.x = _pitch + _recoil_offset
 	_refresh_target()
@@ -180,8 +183,15 @@ func _refresh_target() -> void:
 	_pickup_target = null
 	var best_d := INTERACT_RADIUS + 1.0
 	for a in _detector.get_overlapping_areas():
-		var p := a.get_parent()
-		if p is PickupInteraction and p.has_method("get_display_name"):
+		# PickupInteraction ES una Area3D (no un hijo): el solape es el propio
+		# pickup. Antes se miraba a.get_parent() y _pickup_target quedaba
+		# siempre null, así que la tecla F no recogía nada en juego real.
+		var p: PickupInteraction = a as PickupInteraction
+		if p == null:
+			var parent := a.get_parent()
+			if parent is PickupInteraction:
+				p = parent
+		if p != null and p.has_method("get_display_name") and p.is_available():
 			var d := global_position.distance_to(p.global_position)
 			if d < best_d:
 				best_d = d
@@ -265,6 +275,8 @@ func _exit_vehicle() -> void:
 	_vehicle = null
 	visible = true
 	$Collision.disabled = false
+	# Recuperar la cámara del jugador (la del vehículo dejó de ser current).
+	camera.current = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func is_in_vehicle() -> bool:

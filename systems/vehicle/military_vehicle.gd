@@ -2,11 +2,18 @@ class_name MilitaryVehicle
 extends RigidBody3D
 ## Vehiculo militar original tipo utilitario (categoria Humvee inspirada, no copia).
 ## Conduccion arcade-realista simple. Playable Alpha.
+##
+## Fisica: RigidBody3D con velocidad horizontal controlada por codigo (acorde a
+## los controles) en lugar de fuerzas, para que responda igual con cualquier
+## masa/rozamiento. Rotacion bloqueada en X/Z (no vuelca) y material de bajo
+## rozamiento para deslizar contra paredes sin quedarse clavado.
 
-const MAX_SPEED := 18.0
-const ACCEL_FORCE := 55.0
-const BRAKE_FORCE := 40.0
-const TURN_TORQUE := 28.0
+const MAX_SPEED := 16.0
+const REVERSE_SPEED := 7.0
+const ACCEL := 11.0
+const BRAKE_DECEL := 16.0
+const ROLL_DECEL := 3.0
+const TURN_RATE := 1.5
 const ENTER_OFFSET := Vector3(2.2, 0.5, 0.0)
 
 var _driver: Node3D = null
@@ -22,15 +29,21 @@ func _ready() -> void:
 	mass = 1200.0
 	gravity_scale = 1.0
 	continuous_cd = true
+	axis_lock_angular_x = true
+	axis_lock_angular_z = true
 	add_to_group("vehicle")
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.05
+	pm.bounce = 0.0
+	physics_material_override = pm
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.2, 1.2, 4.2)
 	col.shape = box
-	col.position.y = 0.7
+	col.position.y = 0.6
 	add_child(col)
 
 	_mesh_root = Node3D.new()
@@ -60,8 +73,8 @@ func _ready() -> void:
 		_mesh_root.add_child(w)
 
 	freeze = false
-	linear_damp = 1.2
-	angular_damp = 3.5
+	linear_damp = 0.05
+	angular_damp = 0.5
 
 
 func _build_mesh() -> void:
@@ -87,22 +100,36 @@ func _build_mesh() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _driver == null:
+		# Sin conductor: freno de estacionamiento en el plano horizontal.
+		var hv := Vector3(linear_velocity.x, 0.0, linear_velocity.z)
+		hv = hv.move_toward(Vector3.ZERO, ROLL_DECEL * 1.5 * delta)
+		linear_velocity = Vector3(hv.x, linear_velocity.y, hv.z)
+		angular_velocity.y = move_toward(angular_velocity.y, 0.0, 2.0 * delta)
 		return
 	_read_input()
-	var forward := -transform.basis.z
+	var forward := -global_transform.basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
-	var speed := Vector3(linear_velocity.x, 0, linear_velocity.z).length()
+	var vel := linear_velocity
+	var flat := Vector3(vel.x, 0.0, vel.z)
+	var forward_speed := flat.dot(forward)
 	if absf(_input_throttle) > 0.05:
-		if speed < MAX_SPEED:
-			apply_central_force(forward * _input_throttle * ACCEL_FORCE * mass * 0.02)
+		var target_speed := MAX_SPEED if _input_throttle > 0.0 else -REVERSE_SPEED
+		var desired := forward * target_speed
+		var same_way := absf(forward_speed) < 0.3 or signf(forward_speed) == signf(target_speed)
+		var rate := ACCEL if same_way else BRAKE_DECEL
+		flat = flat.move_toward(desired, rate * delta)
 	else:
-		var flat := Vector3(linear_velocity.x, 0, linear_velocity.z)
-		if flat.length() > 0.3:
-			apply_central_force(-flat.normalized() * BRAKE_FORCE * 0.3 * mass * 0.02)
-	if absf(_input_steer) > 0.05 and speed > 0.5:
-		var turn := _input_steer * TURN_TORQUE * (1.0 if _input_throttle >= 0 else -1.0)
-		apply_torque(Vector3.UP * turn * mass * 0.015)
+		flat = flat.move_toward(Vector3.ZERO, ROLL_DECEL * delta)
+	var speed := flat.length()
+	if absf(_input_steer) > 0.05 and speed > 0.6:
+		var dir_sign := 1.0 if forward_speed >= -0.05 else -1.0
+		var speed_factor := clampf(speed / MAX_SPEED, 0.0, 1.0)
+		var turn_rate := TURN_RATE * _input_steer * dir_sign * lerpf(1.0, 0.6, speed_factor)
+		angular_velocity = Vector3(0.0, turn_rate, 0.0)
+	else:
+		angular_velocity = Vector3(0.0, move_toward(angular_velocity.y, 0.0, 6.0 * delta), 0.0)
+	linear_velocity = Vector3(flat.x, vel.y, flat.z)
 	if _camera.current:
 		var look_at_pos := global_position + Vector3(0, 1.2, 0)
 		_cam_pivot.global_position = global_position + Vector3(0, 2.4, 0)
@@ -122,6 +149,10 @@ func _read_input() -> void:
 		_input_steer += 1.0
 	if Input.is_action_pressed("move_right"):
 		_input_steer -= 1.0
+
+
+func get_speed() -> float:
+	return Vector2(linear_velocity.x, linear_velocity.z).length()
 
 
 func is_occupied() -> bool:

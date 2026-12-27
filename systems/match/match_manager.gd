@@ -84,16 +84,27 @@ func _end_match() -> void:
 	if phase == Phase.ENDED:
 		return
 	phase = Phase.ENDED
-	var victory := player_kills >= score_limit or player_kills > maxi(player_deaths, 1)
+	var victory := player_kills >= score_limit or player_kills > player_deaths
 	phase_changed.emit(phase)
 	match_ended.emit(victory, player_kills, player_deaths)
 
 
 func get_player_spawn() -> Vector3:
+	# Reaparecer SIEMPRE sobre una calle y dentro del plano del suelo
+	# (x,z en [-3, 93]). Antes era un círculo de radio 8 alrededor del
+	# origen: puntos como (-7.9, 1.3) o (4.7, -6.5) caían fuera del suelo y
+	# el jugador aparecía en el vacío, cayendo hasta FALL_LIMIT (visto en
+	# playtest GUI: pos y=-6.2 y y=-41.2).
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var ang := rng.randf() * TAU
-	return Vector3(cos(ang) * 8.0, 1.2, sin(ang) * 8.0)
+	if rng.randf() < 0.5:
+		# Calle horizontal z = 1.5, hacia el este.
+		return Vector3(rng.randf_range(1.5, 20.0), 1.2, 1.5)
+	# Calle vertical x = 1.5, evitando la zona donde nace el vehículo (z ~ 9).
+	var z := rng.randf_range(1.5, 4.8)
+	if rng.randf() < 0.5:
+		z = rng.randf_range(13.5, 20.0)
+	return Vector3(1.5, 1.2, z)
 
 
 func restart_match() -> void:

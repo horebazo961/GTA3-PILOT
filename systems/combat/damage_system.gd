@@ -13,11 +13,14 @@ static func find_health(target: Node) -> HealthComponent:
 		return null
 	if target is HealthComponent:
 		return target as HealthComponent
-	if target.is_in_group("damageable"):
-		return target as HealthComponent
+	# Primero el hijo "Health": entidades como NpcController también están en el
+	# grupo "damageable" y no son un HealthComponent; devolver el cast ahí daría
+	# null y el daño se perdería.
 	var child := target.get_node_or_null("Health")
 	if child is HealthComponent:
 		return child as HealthComponent
+	if target.is_in_group("damageable") and target is HealthComponent:
+		return target as HealthComponent
 	return null
 
 

@@ -6,7 +6,8 @@ signal blocked(reason: String)
 signal reload_started(weapon_id: String, reload_time: float)
 signal reload_finished(weapon_id: String, magazine: int)
 
-const SHOOT_MASK := 1 | 4
+## Capas que detienen un disparo: 1 = mundo/edificios, 4 = vehículos, 8 = NPC.
+const SHOOT_MASK := 1 | 4 | 8
 const FLASH_TIME := 0.05
 const TRACER_TIME := 0.05
 
@@ -137,7 +138,6 @@ func try_fire(from: Vector3, dir: Vector3, aim_factor: float = 1.0) -> Dictionar
 		result["position"] = hit_pos
 		result["collider"] = collider
 		result["damaged"] = DamageSystem.apply_damage(collider, data.damage, _shooter)
-		_flash.global_position = hit_pos
 		var ikind := AudioManager.impact_kind_from_collider(collider)
 		var am := _find_audio_manager()
 		if am != null:

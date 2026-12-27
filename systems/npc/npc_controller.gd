@@ -1,6 +1,10 @@
 class_name NpcController
 extends CharacterBody3D
 ## NPC enemigo - Playable Alpha. Estados: Idle, Patrol, Chase, Attack, Reload, Dead.
+## Navegación: grafo de calles del distrito (district_generator.get_street_path).
+## No hay navmesh: si el objetivo no tiene línea de movimiento libre, el NPC
+## sigue waypoints por las líneas centrales de las calles, que nunca cruzan
+## manzanas ni edificios.
 
 enum State { IDLE, PATROL, CHASE, ATTACK, RELOAD, DEAD }
 
@@ -13,6 +17,8 @@ const FIRE_RATE := 1.4
 const DAMAGE := 12.0
 const RELOAD_TIME := 2.0
 const MAG_SIZE := 12
+const REPATH_INTERVAL := 0.35
+const WAYPOINT_REACHED := 0.8
 
 signal died(npc: Node, killer: Node)
 signal killed_player(npc: Node)
@@ -22,7 +28,6 @@ signal killed_player(npc: Node)
 
 var state: State = State.IDLE
 var _health: HealthComponent
-var _agent: NavigationAgent3D
 var _mesh: MeshInstance3D
 var _mag: int = MAG_SIZE
 var _cooldown: float = 0.0
@@ -32,6 +37,15 @@ var _patrol_timer: float = 0.0
 var _player: Node3D
 var _rng := RandomNumberGenerator.new()
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+var _district: Node = null
+var _path: Array[Vector3] = []
+var _path_i: int = 0
+var _path_goal: Vector3 = Vector3.ZERO
+var _repath_left: float = 0.0
+var _stuck_time: float = 0.0
+var _stuck_anchor: Vector3 = Vector3.ZERO
+var _force_street_time: float = 0.0
 
 func _ready() -> void:
 	_rng.randomize()
@@ -71,11 +85,7 @@ func _ready() -> void:
 	hmat.albedo_color = Color(0.75, 0.55, 0.45)
 	head.material_override = hmat
 	add_child(head)
-	_agent = NavigationAgent3D.new()
-	_agent.path_desired_distance = 0.6
-	_agent.target_desired_distance = 1.2
-	_agent.avoidance_enabled = false
-	add_child(_agent)
+	_district = _find_district()
 	_patrol_timer = _rng.randf_range(1.0, 3.0)
 	_pick_patrol()
 
@@ -85,9 +95,12 @@ func setup(player: Node3D) -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	if _district == null or not is_instance_valid(_district):
+		_district = _find_district()
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
+	_force_street_time = maxf(_force_street_time - delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	match state:
@@ -117,6 +130,7 @@ func _physics_process(delta: float) -> void:
 				_mag = MAG_SIZE
 				state = State.ATTACK if _can_see_player() else State.CHASE
 	move_and_slide()
+	_track_stuck(delta)
 
 func _tick_patrol(delta: float) -> void:
 	_patrol_timer -= delta
@@ -171,8 +185,35 @@ func _fire_at_player() -> void:
 	if collider != null and (collider.is_in_group("player") or collider.get_node_or_null("Health") != null):
 		DamageSystem.apply_damage(collider, DAMAGE, self)
 
+## ── Movimiento / navegación ──────────────────────────────────────────────
+
 func _move_toward(target: Vector3, speed: float, delta: float) -> void:
-	var to := target - global_position
+	# _force_street_time: tras quedarse atascado contra un bordillo, ignorar la
+	# línea recta unos segundos y volver al grafo de calles para desatascarse.
+	if _district != null and _district.has_method("get_street_path") and (_force_street_time > 0.0 or not _has_clear_line(target)):
+		_follow_street_path(target, speed, delta)
+	else:
+		_direct_move(target, speed, delta)
+
+func _follow_street_path(target: Vector3, speed: float, delta: float) -> void:
+	_repath_left -= delta
+	if _path.is_empty() or _repath_left <= 0.0 or _path_goal.distance_to(target) > 1.5:
+		_repath_left = REPATH_INTERVAL
+		_path_goal = target
+		var raw: Array = _district.get_street_path(global_position, target)
+		_path.clear()
+		for p in raw:
+			_path.append(p as Vector3)
+		_path_i = 0
+	while _path_i < _path.size() and _flat_distance(_path[_path_i]) < WAYPOINT_REACHED:
+		_path_i += 1
+	if _path_i >= _path.size():
+		_direct_move(target, speed, delta)
+		return
+	_direct_move(_path[_path_i], speed, delta)
+
+func _direct_move(point: Vector3, speed: float, delta: float) -> void:
+	var to := point - global_position
 	to.y = 0.0
 	if to.length_squared() < 0.01:
 		velocity.x = 0.0
@@ -183,9 +224,79 @@ func _move_toward(target: Vector3, speed: float, delta: float) -> void:
 	velocity.z = dir.z * speed
 	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), clampf(6.0 * delta, 0.0, 1.0))
 
+func _flat_distance(point: Vector3) -> float:
+	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
+
+## ¿Se puede ir en línea recta sin chocar con un edificio ni con un bordillo?
+## Barrido de esfera (r=0,45 m, centro a 0,5 m) entre el NPC y el objetivo,
+## solo capa mundo (1):
+##  - fachadas: la esfera barre a la altura del torso y las detecta;
+##  - aceras elevadas 0,15 m: la esfera baja hasta 0,05 m y las roza (un rayo
+##    a 0,9 m pasaba por encima y el NPC se quedaba oscilando contra la
+##    esquina de la manzana — visto en sonda headless con 3 NPC en (6.0, 5.7);
+##    un rayo bajo a 0,12 m tampoco bastaba: no tiene grosor y rozaba el borde).
+## El suelo de la calle está a y=0 y la esfera no lo toca (margen 0,05 m).
+func _has_clear_line(target: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var shape := SphereShape3D.new()
+	shape.radius = 0.45
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = shape
+	params.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, 0.5, 0))
+	params.motion = Vector3(target.x - global_position.x, 0.0, target.z - global_position.z)
+	params.collision_mask = 1
+	params.exclude = [get_rid()]
+	var res := space.cast_motion(params)
+	return res.size() < 2 or res[0] >= 0.999
+
+## Si el NPC queda bloqueado (bordillo, vehículo en la calle...) no se queda
+## pegado: vuelve al grafo de calles 3 s y salta de waypoint. Se mide el
+## DESPLAZAMIENTO real cada 1 s (no la velocidad instantánea: al empujar un
+## escalón la velocidad de deslizamiento oscila y engaña al detector).
+func _track_stuck(delta: float) -> void:
+	if state != State.PATROL and state != State.CHASE:
+		_stuck_time = 0.0
+		return
+	var wanted := Vector2(velocity.x, velocity.z).length()
+	if wanted <= 0.5:
+		_stuck_time = 0.0
+		return
+	if _stuck_time <= 0.0:
+		_stuck_anchor = global_position
+	_stuck_time += delta
+	if _stuck_time >= 1.0:
+		var moved := Vector2(global_position.x - _stuck_anchor.x, global_position.z - _stuck_anchor.z).length()
+		_stuck_time = 0.0
+		if moved < 0.35:
+			_force_street_time = 3.0
+			_path_i += 1
+			_repath_left = 0.0
+
 func _pick_patrol() -> void:
+	if _district != null and _district.has_method("random_street_point"):
+		var p: Vector3 = _district.random_street_point(_rng, global_position, 4.0, 14.0)
+		_patrol_target = Vector3(p.x, global_position.y, p.z)
+		return
 	_patrol_target = global_position + Vector3(_rng.randf_range(-12, 12), 0, _rng.randf_range(-12, 12))
 	_patrol_target.y = global_position.y
+
+func _find_district() -> Node:
+	var tree := get_tree()
+	if tree == null:
+		return null
+	var scene := tree.current_scene
+	if scene != null:
+		var d := scene.get_node_or_null("District")
+		if d != null:
+			return d
+	# En tests la escena se añade a root sin current_scene: subir por los padres.
+	var node := get_parent()
+	while node != null:
+		var d2 := node.get_node_or_null("District")
+		if d2 != null:
+			return d2
+		node = node.get_parent()
+	return null
 
 func _can_see_player() -> bool:
 	if _player == null or not is_instance_valid(_player):

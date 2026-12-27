@@ -14,6 +14,7 @@ var _hint_label: Label
 var _inv_label: Label
 var _match_label: Label
 var _match_end_label: Label
+var _mm_bound: bool = false
 
 func _ready() -> void:
 	_build_combat_ui()
@@ -25,11 +26,17 @@ func _process(_delta: float) -> void:
 		return
 	var pos := player.global_position
 	var mm = get_tree().get_first_node_in_group("match_manager")
-	var match_txt := ""
-	if mm != null and mm.has_method("get_status_text"):
-		match_txt = "  |  " + str(mm.get_status_text())
-	label.text = "GTA3-PILOT  |  pos (%.1f, %.1f, %.1f)  |  V FPS/TPS  |  E vehiculo/inv%s" % [
-		pos.x, pos.y, pos.z, match_txt]
+	# MatchManager lo crea GameBootstrap 2 frames después que el HUD: si se
+	# intenta conectar en _bind_player la señal se pierde y la pantalla final
+	# nunca aparece. Se enlaza en cuanto el nodo existe.
+	if mm != null and not _mm_bound:
+		_mm_bound = true
+		if mm.has_signal("match_ended"):
+			mm.match_ended.connect(_on_match_ended)
+	# El marcador va en su propia línea (_match_label): antes se duplicaba aquí
+	# y se superponía con la etiqueta centrada de arriba.
+	label.text = "GTA3-PILOT  |  pos (%.1f, %.1f, %.1f)  |  V FPS/TPS  |  E vehiculo/inv" % [
+		pos.x, pos.y, pos.z]
 	if _match_label != null and mm != null and mm.has_method("get_status_text"):
 		_match_label.text = str(mm.get_status_text())
 	if _player == null:
@@ -54,9 +61,6 @@ func _bind_player(player: CharacterBody3D) -> void:
 		player.connect("interaction_hint_changed", Callable(_on_hint_changed))
 		if player.has_method("get_interaction_hint"):
 			_on_hint_changed(str(player.call("get_interaction_hint")))
-	var mm = get_tree().get_first_node_in_group("match_manager")
-	if mm != null and mm.has_signal("match_ended"):
-		mm.match_ended.connect(_on_match_ended)
 
 func _on_health_changed(current: float, maximum: float) -> void:
 	_hp_bar.max_value = maximum
@@ -168,10 +172,10 @@ func _build_combat_ui() -> void:
 	_match_label = Label.new()
 	_match_label.anchor_left = 0.5
 	_match_label.anchor_right = 0.5
-	_match_label.offset_left = -280.0
-	_match_label.offset_right = 280.0
-	_match_label.offset_top = 8.0
-	_match_label.offset_bottom = 36.0
+	_match_label.offset_left = -300.0
+	_match_label.offset_right = 300.0
+	_match_label.offset_top = 40.0
+	_match_label.offset_bottom = 68.0
 	_match_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_match_label.add_theme_font_size_override("font_size", 18)
 	_match_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))

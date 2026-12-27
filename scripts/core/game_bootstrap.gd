@@ -17,10 +17,11 @@ func _ready() -> void:
 	root.add_child(spawner)
 	spawner.setup(player)
 
-	# Vehículo militar cerca del spawn
+	# Vehículo militar cerca del spawn, sobre la calle (nunca solapando una manzana)
 	var veh := MilitaryVehicle.new()
 	veh.name = "MilitaryVehicle"
-	veh.position = Vector3(8, 1.0, 6)
+	veh.position = Vector3(1.5, 0.8, 9.0)
+	veh.rotation.y = deg_to_rad(180.0)  # mirando hacia +Z, calle libre por delante
 	root.add_child(veh)
 
 	# Match
