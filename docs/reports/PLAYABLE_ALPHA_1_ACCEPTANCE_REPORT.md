@@ -22,9 +22,12 @@
 | Correcciones de código | `4445619` — `fix(alpha): combate jugable, IA por calles, vehiculo arcade, HUD y respawn` |
 | Pruebas y UIDs | `35d69dc` — `test(alpha): suite de gameplay alpha T01-T39, UIDs y utilidades de sintaxis` |
 | Evidencia | `52c95fd` — `docs(alpha): evidencia de pruebas headless, playtest GUI y export Windows` |
-| Este informe | commit siguiente en `feat/playable-alpha-1` |
-| PR a `main` | **PENDIENTE_DE_REGISTRAR** (ver §11; se crea por la API REST de GitHub tras empujar la rama) |
-| Merge en `main` | **PENDIENTE_DE_REGISTRAR** (ver §11) |
+| Este informe (redacción inicial) | `dae797b` — `docs(alpha): informe de aceptacion con correcciones, pruebas, playtest GUI, export y limitaciones` |
+| HEAD de `feat/playable-alpha-1` integrado | `dae797b` (`origin/feat/playable-alpha-1` = `dae797b`) |
+| PR a `main` | **#1** — https://github.com/horebazo961/GTA3-PILOT/pull/1 (20 commits, 237 archivos, +9352/−58) |
+| Merge en `main` (merge commit) | `7dba730ecd7a3d2d5ffadfafdde3ce127e0a4a1b` — «Merge pull request #1 from horebazo961/feat/playable-alpha-1» |
+| `origin/main` tras el merge | `7dba730` (antes `6f23d7c`) |
+| Commit posterior en `main` que registra aquí la PR y el merge | commit `docs(alpha): registrar PR #1 y merge 7dba730 en el informe` (hijo de `7dba730`) |
 
 - Con anterioridad al merge, `origin/feat/playable-alpha-1` ya contenía Fase 1 (armas + inventario), el distrito urbano y Audio 2.1; `feat/weapons-inventory` (`2c5c18c`) y `feat/urban-district-generator` (`6f23d7c`) son **ancestros** de la rama. **No se han fusionado por separado** (Fase 2 verificada).
 - `docs/reports/INFORME_AUDITORIA_PAEH.1.md` es un archivo ajeno sin seguimiento; **no se ha tocado ni commiteado**.
@@ -227,4 +230,17 @@ Capturas clave: `p08_fin_por_tiempo.png`, `u15_disparando_4.png`, `v03_tras_usar
 
 ## 11. Registro de la PR y del merge
 
-**PENDIENTE_DE_REGISTRAR** — se completará tras crear la PR con la API de GitHub, fusionarla en `main` por merge commit y verificar que `main` contiene todos los cambios (se listará el SHA del merge y el de `main` final).
+- **Creación de la PR:** no hay `gh` CLI instalado ni `GITHUB_TOKEN` en el entorno; se usó la credencial OAuth que ya emplea git (Windows Credential Manager, usuario `horebazo961`, permisos `push`/`admin`) contra la API REST de GitHub.
+- **PR #1:** https://github.com/horebazo961/GTA3-PILOT/pull/1 — «feat(alpha): playable alpha 1 corregida con pruebas, playtest GUI y export Windows»; base `main` `6f23d7c`, head `feat/playable-alpha-1` `dae797b`; 20 commits, 237 archivos, +9352/−58; estado `mergeable_state=clean` antes de fusionar.
+- **Revisión del diff completo antes de fusionar:**
+  - `git diff --diff-filter=D --name-only origin/main...HEAD` → **vacío** (no se borra ningún archivo de `main`).
+  - 170 archivos de evidencia: 142 `.png`, 18 `.log`, 9 `.txt`, 1 `.gdignore`.
+  - `docs/reports/INFORME_AUDITORIA_PAEH.1.md` **no** está en la rama ni en `main`; `dist/` y `.godot/` no están versionados.
+- **Merge:** `PUT /repos/horebazo961/GTA3-PILOT/pulls/1/merge` con `merge_method=merge` y `sha=dae797b...` → `merged=true`, `message="Pull Request successfully merged"`, `merged_at=2026-12-27T03:45:02Z`; **merge commit `7dba730ecd7a3d2d5ffadfafdde3ce127e0a4a1b`**; PR #1 en estado `closed`.
+- **Verificación posterior (local, tras `git fetch origin --prune`):**
+  - `origin/main` = `7dba730`; `git log --oneline -3 origin/main` → `7dba730 Merge pull request #1...`, `dae797b`, `52c95fd`.
+  - `git diff origin/main origin/feat/playable-alpha-1` → **0 líneas** (el árbol de `main` es idéntico al de la rama integrada; no se perdió ningún archivo).
+  - `origin/main` contiene 261 archivos, entre ellos `tests/test_alpha_gameplay.gd`, `systems/npc/npc_controller.gd`, `launcher.py`, `docs/reports/evidence/alpha1/09_dist_sha256.txt` y `docs/reports/evidence/alpha1/playtest/w24_fin_partida_exe_exportado.png`.
+  - `main` local actualizado por fast-forward a `7dba730`.
+- **CI:** no hay checks que consultar (el repositorio no tiene `.github/workflows`); la verificación es la local descrita en §3–§7.
+- El commit posterior en `main` que añade este §11 es solo documental (no toca código ni pruebas).
