@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "adapter": {
+    "id": "opencode",
+    "name": "PAEH OpenCode Agent Adapter",
+    "version": "0.1.0",
+    "layer": "B",
+    "runtime_target": {
+      "name": "opencode",
+      "version_tested": "2.0.24",
+      "config_schema": "https://opencode.ai/config.json"
+    },
+    "registered_at": "2026-12-24T00:00:00Z",
+    "registered_by": "OpenCode agent session (implementation phase)"
+  },
+  "contracts": {
+    "agent_contract": ".opencode/adapter/AGENT_CONTRACT.md",
+    "task_protocol": ".opencode/adapter/TASK_PROTOCOL.md",
+    "result_protocol": ".opencode/adapter/RESULT_PROTOCOL.md",
+    "security_policy": ".opencode/adapter/SECURITY_POLICY.md",
+    "readme": ".opencode/adapter/README.md",
+    "core_state": ".paeh/state.json"
+  },
+  "config_files": {
+    "project": "opencode.jsonc",
+    "agents": [
+      ".opencode/agents/paeh-orchestrator.md",
+      ".opencode/agents/paeh-auditor.md",
+      ".opencode/agents/paeh-explorer.md",
+      ".opencode/agents/paeh-planner.md",
+      ".opencode/agents/paeh-verifier.md"
+    ]
+  },
+  "agents": {
+    "paeh-orchestrator": { "mode": "primary", "role": "orchestration, evidence contrast, single-writer consolidation" },
+    "paeh-auditor": { "mode": "subagent", "role": "read-only architecture/code audit" },
+    "paeh-explorer": { "mode": "subagent", "role": "read-only search with exact references" },
+    "paeh-planner": { "mode": "subagent", "role": "read-only planning and acceptance criteria" },
+    "paeh-verifier": { "mode": "subagent", "role": "authorized test execution and PASS/FAIL/NOT RUN classification" }
+  },
+  "delegation": {
+    "tool": "subagent",
+    "allowed_from": ["paeh-orchestrator"],
+    "allowed_to": ["paeh-auditor", "paeh-explorer", "paeh-planner", "paeh-verifier"],
+    "depth": "experimental.subagent_depth default = 2"
+  },
+  "state_consolidation": {
+    "single_writer": "paeh-orchestrator",
+    "target": ".paeh/state.json",
+    "method": "read -> validate schema_version -> edit -> record task_id/evidence/timestamp",
+    "atomicity": "not available through the edit tool; single-writer prevents concurrent corruption (documented limitation)"
+  },
+  "portability": {
+    "runtime_agnostic_contracts": true,
+    "future_adapters": ["claude-code", "codex"],
+    "note": "Future adapters consume the same contracts in .opencode/adapter/ and must not copy these agent files as their own."
+  }
+}

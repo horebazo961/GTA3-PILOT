@@ -12,10 +12,10 @@ print("-" * 60)
 
 try:
     py_compile.compile(launcher_path, doraise=True)
-    print("✅ Sintaxis CORRECTA")
+    print("[OK] Sintaxis CORRECTA")
     print("El archivo launcher.py no tiene errores de sintaxis y se puede ejecutar.")
     exit(0)
 except py_compile.PyCompileError as e:
-    print("❌ Error de sintaxis encontrado:")
+    print("[ERROR] Error de sintaxis encontrado:")
     print(str(e))
     exit(1)

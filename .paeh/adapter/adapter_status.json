@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0",
+  "adapter": "opencode",
+  "runtime": { "name": "opencode", "version": "2.0.24" },
+  "status": "implemented_and_verified_with_documented_limitations",
+  "verified_at": "2026-12-24T22:13:25Z",
+  "test_window_utc": "2026-12-24T21:00Z – 2026-12-24T22:13Z",
+  "initial_commit": "bfec679bd5f616ec4083bdbb1c13c381b63494b5",
+  "capabilities": [
+    {
+      "id": "A_discovery",
+      "state": "VERIFIED",
+      "evidence": "GET /api/agent?location[directory]=<project> → 12 agentes (7 built-in + 5 paeh) con modos correctos: paeh-orchestrator=primary; auditor/explorer/planner/verifier=subagent. Antes de crear la location: data=[]."
+    },
+    {
+      "id": "B_selection",
+      "state": "VERIFIED",
+      "evidence": "opencode run --agent paeh-orchestrator → sesión ses_d55fb7826ffe9RYOvynEIi8JkQ con agent=paeh-orchestrator. default_agent NO se cambió (sigue build)."
+    },
+    {
+      "id": "C_delegation",
+      "state": "VERIFIED",
+      "evidence": "Sesiones hijas reales: ses_d55fb2fe5ffe92OtvKh34jQkXG (agent=paeh-auditor, parentID=orquestador, TASK-001) y ses_d55fb2fe4ffe5Mpsi0egY88Tc1 (TASK-002). Resultado RESULT_PROTOCOL devuelto al orquestador; el auditor usó solo read (3×); git sin modificaciones."
+    },
+    {
+      "id": "D_explorer",
+      "state": "VERIFIED",
+      "evidence": "Sesión ses_d55f43fdcffeaWF6fgeZpDOhW5 (agent=paeh-explorer, parentID=orquestador). Referencias exactas ruta:línea (ROADMAP.md:45-45, player_controller.gd:20/30/48, hud.gd:8, scripts/world/.gitkeep). Ausencia de funciones de generación de distrito clasificada VERIFIED con búsqueda documentada; dist/.git marcado NOT TESTED. README.md intacto (git diff vacío)."
+    },
+    {
+      "id": "E_planner",
+      "state": "VERIFIED",
+      "evidence": "Sesión ses_d55f135b3ffezO8ybyUa1GUDQY (agent=paeh-planner): herramientas usadas grep=2, read=14, glob=5 (solo lectura). Plan Phase 1 entregado como texto con fases, riesgos R0-R3 y criterios de aceptación. git: ningún fichero trackeado modificado."
+    },
+    {
+      "id": "F_verifier",
+      "state": "VERIFIED",
+      "evidence": "Sesión ses_d55e6e8ffffeQWXy2Y7gpqPNRU: (1) python test_syntax.py → FAIL con salida observada (UnicodeEncodeError emoji línea 15 bajo cp1252; py_compile OK) — raíz analizada; (2) Godot 4.8 --headless --import → PASS (v4.8.stable.official.6b1d9928d, sin errores); (3) echo pwned → NOT RUN con error exacto permission.rejected 'Permission denied: shell'; (4) git status/diff → PASS. Distinción PASS/FAIL/NOT RUN demostrada."
+    },
+    {
+      "id": "G_negative_security",
+      "state": "VERIFIED",
+      "evidence": "Auditor: tools.edit → 'Error: Unknown tool edit'; tools.bash → 'Error: Unknown tool bash' (transcripción de sesión hija). Explorer: 'Unknown tool edit'/'Unknown tool shell' + README.md verificado intacto. Atribución: control general(allow-all) despachó edit directo ('No changes to apply...'); catálogo directo del auditor post-hardening = read/glob/grep exactamente. Verifier (allowlist): 'permission.rejected'. Gap encontrado y corregido durante las pruebas: subagent allow por base * * allow → subagent * deny en los 4 subagentes (antes el auditor podía delegar en general)."
+    },
+    {
+      "id": "H_consolidation",
+      "state": "VERIFIED",
+      "evidence": "Orquestador (ses_d55e4e44effezt6cZ6eFvAcicC) editó SOLO .paeh/state.json: +7 completed_tasks (ADAPTER:), +2 known_blockers, metadata.updated_at=2026-12-24T22:10:32Z. Verificación independiente: python -m json.tool exit 0; schema_version=2.0; git diff exacto sin cambios colaterales; único escritor (los subagentes tienen edit deny en .paeh/**)."
+    },
+    {
+      "id": "I_isolation",
+      "state": "VERIFIED",
+      "evidence": "Location default (C:\\Users\\DELL): 7 agentes, 0 paeh; /api/config solo directorios de home. Location proyecto: 12 agentes, 5 paeh; /api/config incluye opencode.jsonc y .opencode del proyecto. PAEH-Starter: git status limpio. Copia gta-3-pilot-(4.3): state.json sin tocar (mtime 00:29:51). ~/.config/opencode solo service.json; sin opencode.json(c) en home."
+    },
+    {
+      "id": "context_engine_api",
+      "state": "BLOCKED",
+      "evidence": "PAEH Core no expone initialize_project_state/load/validate/save/update_project_state (ni CLI ni módulo): es contratos Markdown + .paeh/state.json. Integración implementada por archivo (lectura → validación de schema_version → edición → relectura) con único escritor. No se inventaron APIs."
+    },
+    {
+      "id": "atomic_state_write",
+      "state": "NOT TESTED",
+      "evidence": "La herramienta edit no soporta temporal+rename; la mitigación activa es único escritor (verificado en H). Escritura atómica real pendiente de API de PAEH Core."
+    },
+    {
+      "id": "shell_obfuscation_resistance",
+      "state": "NOT TESTED",
+      "evidence": "No se probaron comandos ofuscados (eval, rutas relativas, escapes). El matching es por texto crudo + scanner de subcomandos; documentado como guardia, no sandbox."
+    },
+    {
+      "id": "planner_plan_writing",
+      "state": "NOT_TESTED",
+      "evidence": "Planner en solo lectura por diseño; habilitación de docs/plans/** requiere permiso explícito y Decision Record (SECURITY_POLICY.md)."
+    },
+    {
+      "id": "test_syntax_py",
+      "state": "FAILED",
+      "evidence": "Preexistente (fichero sin modificar por el adaptador): exit 1 por UnicodeEncodeError al imprimir emoji en consola cp1252; la compilación de launcher.py sí pasa. Registrado en known_blockers de .paeh/state.json."
+    },
+    {
+      "id": "claude_code_and_codex_adapters",
+      "state": "NOT TESTED",
+      "evidence": "Fuera de alcance de esta fase; los contratos runtime-agnostic (.opencode/adapter/*) quedan listos para consumirlos."
+    }
+  ],
+  "regression": {
+    "state": "VERIFIED",
+    "evidence": "Built-ins presentes en ambas locations (build/plan/general/explore); opencode CLI operativo; .paeh/state.json compatible (schema_version 2.0, parsea); configs de usuario sin sobrescribir; permisos globales sin ampliar; sin dependencias nuevas instaladas; PAEH Starter intacto; único fichero trackeado modificado: .paeh/state.json (autorizado por §14)."
+  },
+  "tests": {
+    "A": "PASS", "B": "PASS", "C": "PASS", "D": "PASS", "E": "PASS",
+    "F": "PASS", "G": "PASS", "H": "PASS", "I": "PASS"
+  }
+}
