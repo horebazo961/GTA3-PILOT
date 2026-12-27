@@ -27,10 +27,6 @@ ambient_light_color = Color(0.6, 0.65, 0.7, 1)
 ambient_light_energy = 0.8
 tonemap_mode = 2
 
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
-radius = 0.35
-height = 1.6
-
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.35
 height = 1.6
@@ -75,9 +71,7 @@ script = ExtResource("4_wmgr")
 [node name="Health" type="Node" parent="Player"]
 script = ExtResource("5_health")
 
-[node name="Mesh" type="MeshInstance3D" parent="Player"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-mesh = SubResource("CapsuleMesh_player")
+[node name="Mesh" type="Node3D" parent="Player"]
 
 [node name="Collision" type="CollisionShape3D" parent="Player"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
