@@ -248,6 +248,9 @@ func _run() -> void:
 		"in_vehicle=%s occupied=%s cam_current=%s viewport_cam=%s pos=%s" % [str(player.is_in_vehicle()), str(vehicle.is_occupied()), str(cam.current), str(root.get_camera_3d()), str(player.global_position)])
 
 	# ── Muerte y respawn del jugador ─────────────────────────────────────
+	# Protección P0 (Alpha 1.1): el jugador nace con 7 s de protección; esta
+	# prueba mide la muerte por daño directo, así que la expiramos antes.
+	player.grant_spawn_protection(0.0)
 	var deaths0: int = mm.player_deaths
 	DamageSystem.apply_damage(player, 999.0, null)
 	await _wait_process(2)
@@ -274,6 +277,10 @@ func _run() -> void:
 	_ok("T28_respawn_tras_caida",
 		player.global_position.y > -5.0 and health.current == health.max_health,
 		"pos=%s hp=%s" % [str(player.global_position), str(health.current)])
+	# Protección P0 (Alpha 1.1): el respawn (T26 y T28) vuelve a conceder 7 s
+	# de protección; T32 (daño + botiquín) y T34 (NPC persigue al jugador)
+	# necesitan que esté expirada.
+	player.grant_spawn_protection(0.0)
 
 	# ── Audio ────────────────────────────────────────────────────────────
 	var buses_ok := true

@@ -103,6 +103,13 @@ func _physics_process(delta: float) -> void:
 	_force_street_time = maxf(_force_street_time - delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
+	# Durante la protección no se conserva una orden de persecución/ataque
+	# adquirida antes de la muerte. El NPC vuelve a patrullar y no dispara.
+	if _player != null and is_instance_valid(_player):
+		if _player.has_method("is_spawn_protected") and bool(_player.call("is_spawn_protected")):
+			if state == State.CHASE or state == State.ATTACK or state == State.RELOAD:
+				state = State.PATROL
+				_pick_patrol()
 	match state:
 		State.IDLE, State.PATROL:
 			_tick_patrol(delta)
@@ -301,6 +308,9 @@ func _find_district() -> Node:
 func _can_see_player() -> bool:
 	if _player == null or not is_instance_valid(_player):
 		return false
+	if _player.has_method("is_spawn_protected"):
+		if bool(_player.call("is_spawn_protected")):
+			return false
 	var dist := global_position.distance_to(_player.global_position)
 	if dist > SIGHT_RANGE:
 		return false

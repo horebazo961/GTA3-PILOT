@@ -162,6 +162,11 @@ func _run() -> void:
 		"mag=%d reserve=%d (esperado 12/28)" % [wm.get_magazine(), wm.ammo.reserve_of("9mm")])
 
 	# ── 9. El daño se aplica correctamente ───────────────────────────────
+	# Protección P0 (Alpha 1.1): el jugador nace con 7 s de protección y esta
+	# suite mide daño directo; la expiramos para que T09a/T10d no dependan
+	# del tiempo transcurrido.
+	if player.has_method("grant_spawn_protection"):
+		player.grant_spawn_protection(0.0)
 	var hp0: float = health.current
 	DamageSystem.apply_damage(player, 30.0, null)
 	_ok("T09a_daño_al_jugador", health.current == hp0 - 30.0,

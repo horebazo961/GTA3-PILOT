@@ -29,4 +29,10 @@ static func apply_damage(target: Node, amount: float, source: Node = null) -> bo
 	var health := find_health(target)
 	if health == null:
 		return false
+	# La protección pertenece a la entidad, no al HealthComponent: todos los
+	# orígenes de daño (NPC, colisiones o futuras armas) pasan por esta puerta.
+	var entity := health.get_parent()
+	if entity != null and entity.has_method("is_spawn_protected"):
+		if bool(entity.call("is_spawn_protected")):
+			return false
 	return health.apply_damage(amount, source)
