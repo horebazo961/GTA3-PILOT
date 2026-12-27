@@ -1,0 +1,521 @@
+diff --git a/scripts/core/hud.gd b/scripts/core/hud.gd
+index 7da018a..882788b 100644
+--- a/scripts/core/hud.gd
++++ b/scripts/core/hud.gd
+@@ -14,6 +14,7 @@ var _hint_label: Label
+ var _inv_label: Label
+ var _match_label: Label
+ var _match_end_label: Label
++var _protection_label: Label
+ var _mm_bound: bool = false
+ 
+ func _ready() -> void:
+@@ -39,6 +40,11 @@ func _process(_delta: float) -> void:
+ 		pos.x, pos.y, pos.z]
+ 	if _match_label != null and mm != null and mm.has_method("get_status_text"):
+ 		_match_label.text = str(mm.get_status_text())
++	if _protection_label != null and player.has_method("get_spawn_protection_remaining"):
++		var remaining := float(player.call("get_spawn_protection_remaining"))
++		_protection_label.visible = remaining > 0.0
++		if remaining > 0.0:
++			_protection_label.text = "PROTECCION DE RESPAWN  %.1f s" % remaining
+ 	if _player == null:
+ 		_bind_player(player)
+ 
+@@ -181,6 +187,18 @@ func _build_combat_ui() -> void:
+ 	_match_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+ 	_match_label.text = "Deathmatch"
+ 	add_child(_match_label)
++	_protection_label = Label.new()
++	_protection_label.anchor_left = 0.5
++	_protection_label.anchor_right = 0.5
++	_protection_label.offset_left = -180.0
++	_protection_label.offset_right = 180.0
++	_protection_label.offset_top = 76.0
++	_protection_label.offset_bottom = 102.0
++	_protection_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
++	_protection_label.add_theme_font_size_override("font_size", 16)
++	_protection_label.add_theme_color_override("font_color", Color(0.35, 0.9, 1.0))
++	_protection_label.visible = false
++	add_child(_protection_label)
+ 	_match_end_label = Label.new()
+ 	_match_end_label.anchor_left = 0.5
+ 	_match_end_label.anchor_right = 0.5
+diff --git a/scripts/player/player_controller.gd b/scripts/player/player_controller.gd
+index a308c29..d933574 100644
+--- a/scripts/player/player_controller.gd
++++ b/scripts/player/player_controller.gd
+@@ -15,10 +15,12 @@ const INTERACT_RADIUS := 3.0
+ const TPS_DISTANCE := 3.2
+ const TPS_HEIGHT := 1.35
+ const TPS_SHOULDER := 0.55
++const SPAWN_PROTECTION_SECONDS := 7.0
+ 
+ signal interaction_hint_changed(text: String)
+ signal perspective_changed(is_fps: bool)
+ signal died_for_match(source: Node)
++signal spawn_protection_changed(remaining: float)
+ 
+ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+ var _yaw: float = 0.0
+@@ -28,6 +30,7 @@ var _recoil_offset: float = 0.0
+ var _ads: bool = false
+ var _in_vehicle: bool = false
+ var _vehicle: Node = null
++var _spawn_protection_left: float = SPAWN_PROTECTION_SECONDS
+ 
+ @onready var camera_pivot: Node3D = $CameraPivot
+ @onready var camera: Camera3D = $CameraPivot/Camera3D
+@@ -106,6 +109,12 @@ func _unhandled_input(event: InputEvent) -> void:
+ 		perspective_changed.emit(_is_fps)
+ 
+ func _physics_process(delta: float) -> void:
++	# La protección de aparición es temporal y corre siempre, también dentro
++	# del vehículo (el parche P0 la colocaba tras el return de _in_vehicle y
++	# el contador se congelaba al conducir).
++	if _spawn_protection_left > 0.0:
++		_spawn_protection_left = maxf(_spawn_protection_left - delta, 0.0)
++		spawn_protection_changed.emit(_spawn_protection_left)
+ 	if _in_vehicle:
+ 		return
+ 	if global_position.y < FALL_LIMIT:
+@@ -232,6 +241,16 @@ func _on_death(source: Node = null) -> void:
+ 	died_for_match.emit(source)
+ 	_respawn(source)
+ 
++func is_spawn_protected() -> bool:
++	return _spawn_protection_left > 0.0
++
++func get_spawn_protection_remaining() -> float:
++	return _spawn_protection_left
++
++func grant_spawn_protection(seconds: float = SPAWN_PROTECTION_SECONDS) -> void:
++	_spawn_protection_left = maxf(seconds, 0.0)
++	spawn_protection_changed.emit(_spawn_protection_left)
++
+ func _respawn(_source: Node) -> void:
+ 	var mm := get_tree().get_first_node_in_group("match_manager")
+ 	var pos := SPAWN_POSITION
+@@ -240,6 +259,7 @@ func _respawn(_source: Node) -> void:
+ 	global_position = pos
+ 	velocity = Vector3.ZERO
+ 	health.reset_to_full()
++	grant_spawn_protection()
+ 	if _in_vehicle:
+ 		_exit_vehicle()
+ 
+diff --git a/systems/combat/damage_system.gd b/systems/combat/damage_system.gd
+index 0cc83bb..22662a6 100644
+--- a/systems/combat/damage_system.gd
++++ b/systems/combat/damage_system.gd
+@@ -29,4 +29,10 @@ static func apply_damage(target: Node, amount: float, source: Node = null) -> bo
+ 	var health := find_health(target)
+ 	if health == null:
+ 		return false
++	# La protección pertenece a la entidad, no al HealthComponent: todos los
++	# orígenes de daño (NPC, colisiones o futuras armas) pasan por esta puerta.
++	var entity := health.get_parent()
++	if entity != null and entity.has_method("is_spawn_protected"):
++		if bool(entity.call("is_spawn_protected")):
++			return false
+ 	return health.apply_damage(amount, source)
+diff --git a/systems/match/match_manager.gd b/systems/match/match_manager.gd
+index 3759b98..c2fd430 100644
+--- a/systems/match/match_manager.gd
++++ b/systems/match/match_manager.gd
+@@ -90,21 +90,36 @@ func _end_match() -> void:
+ 
+ 
+ func get_player_spawn() -> Vector3:
+-	# Reaparecer SIEMPRE sobre una calle y dentro del plano del suelo
+-	# (x,z en [-3, 93]). Antes era un círculo de radio 8 alrededor del
+-	# origen: puntos como (-7.9, 1.3) o (4.7, -6.5) caían fuera del suelo y
+-	# el jugador aparecía en el vacío, cayendo hasta FALL_LIMIT (visto en
+-	# playtest GUI: pos y=-6.2 y y=-41.2).
++	# Los candidatos permanecen en las calles ya verificadas del distrito.
++	# Elegimos el que maximiza la distancia al NPC vivo más cercano y evitamos
++	# reaparecer junto al vehículo. La protección temporal es una segunda barrera.
+ 	var rng := RandomNumberGenerator.new()
+ 	rng.randomize()
+-	if rng.randf() < 0.5:
+-		# Calle horizontal z = 1.5, hacia el este.
+-		return Vector3(rng.randf_range(1.5, 20.0), 1.2, 1.5)
+-	# Calle vertical x = 1.5, evitando la zona donde nace el vehículo (z ~ 9).
+-	var z := rng.randf_range(1.5, 4.8)
+-	if rng.randf() < 0.5:
+-		z = rng.randf_range(13.5, 20.0)
+-	return Vector3(1.5, 1.2, z)
++	var best := Vector3(1.5, 1.2, 1.5)
++	var best_clearance := -1.0
++	var npcs := get_tree().get_nodes_in_group("npc")
++	var vehicles := get_tree().get_nodes_in_group("vehicle")
++	for i in 32:
++		var candidate: Vector3
++		if rng.randf() < 0.5:
++			candidate = Vector3(rng.randf_range(1.5, 20.0), 1.2, 1.5)
++		else:
++			var z := rng.randf_range(1.5, 4.8)
++			if rng.randf() < 0.5:
++				z = rng.randf_range(13.5, 20.0)
++			candidate = Vector3(1.5, 1.2, z)
++		var clearance := 100000.0
++		for npc in npcs:
++			if not is_instance_valid(npc) or npc.get("state") == NpcController.State.DEAD:
++				continue
++			clearance = minf(clearance, candidate.distance_to(npc.global_position))
++		for vehicle in vehicles:
++			if is_instance_valid(vehicle):
++				clearance = minf(clearance, candidate.distance_to(vehicle.global_position) + 4.0)
++		if clearance > best_clearance:
++			best_clearance = clearance
++			best = candidate
++	return best
+ 
+ 
+ func restart_match() -> void:
+diff --git a/systems/npc/npc_controller.gd b/systems/npc/npc_controller.gd
+index bde94af..41a198e 100644
+--- a/systems/npc/npc_controller.gd
++++ b/systems/npc/npc_controller.gd
+@@ -103,6 +103,13 @@ func _physics_process(delta: float) -> void:
+ 	_force_street_time = maxf(_force_street_time - delta, 0.0)
+ 	if _player == null or not is_instance_valid(_player):
+ 		_player = get_tree().get_first_node_in_group("player") as Node3D
++	# Durante la protección no se conserva una orden de persecución/ataque
++	# adquirida antes de la muerte. El NPC vuelve a patrullar y no dispara.
++	if _player != null and is_instance_valid(_player):
++		if _player.has_method("is_spawn_protected") and bool(_player.call("is_spawn_protected")):
++			if state == State.CHASE or state == State.ATTACK or state == State.RELOAD:
++				state = State.PATROL
++				_pick_patrol()
+ 	match state:
+ 		State.IDLE, State.PATROL:
+ 			_tick_patrol(delta)
+@@ -301,6 +308,9 @@ func _find_district() -> Node:
+ func _can_see_player() -> bool:
+ 	if _player == null or not is_instance_valid(_player):
+ 		return false
++	if _player.has_method("is_spawn_protected"):
++		if bool(_player.call("is_spawn_protected")):
++			return false
+ 	var dist := global_position.distance_to(_player.global_position)
+ 	if dist > SIGHT_RANGE:
+ 		return false
+diff --git a/tests/test_alpha_gameplay.gd b/tests/test_alpha_gameplay.gd
+index 13c0fea..d9bdedd 100644
+--- a/tests/test_alpha_gameplay.gd
++++ b/tests/test_alpha_gameplay.gd
+@@ -248,6 +248,9 @@ func _run() -> void:
+ 		"in_vehicle=%s occupied=%s cam_current=%s viewport_cam=%s pos=%s" % [str(player.is_in_vehicle()), str(vehicle.is_occupied()), str(cam.current), str(root.get_camera_3d()), str(player.global_position)])
+ 
+ 	# ── Muerte y respawn del jugador ─────────────────────────────────────
++	# Protección P0 (Alpha 1.1): el jugador nace con 7 s de protección; esta
++	# prueba mide la muerte por daño directo, así que la expiramos antes.
++	player.grant_spawn_protection(0.0)
+ 	var deaths0: int = mm.player_deaths
+ 	DamageSystem.apply_damage(player, 999.0, null)
+ 	await _wait_process(2)
+@@ -274,6 +277,10 @@ func _run() -> void:
+ 	_ok("T28_respawn_tras_caida",
+ 		player.global_position.y > -5.0 and health.current == health.max_health,
+ 		"pos=%s hp=%s" % [str(player.global_position), str(health.current)])
++	# Protección P0 (Alpha 1.1): el respawn (T26 y T28) vuelve a conceder 7 s
++	# de protección; T32 (daño + botiquín) y T34 (NPC persigue al jugador)
++	# necesitan que esté expirada.
++	player.grant_spawn_protection(0.0)
+ 
+ 	# ── Audio ────────────────────────────────────────────────────────────
+ 	var buses_ok := true
+diff --git a/tests/test_spawn_protection.gd b/tests/test_spawn_protection.gd
+new file mode 100644
+index 0000000..cca7b82
+--- /dev/null
++++ b/tests/test_spawn_protection.gd
+@@ -0,0 +1,264 @@
++extends SceneTree
++## Regresión P0 (Alpha 1.1): protección de aparición, puerta global de daño,
++## NPC que no detecta ni ataca al jugador protegido, expiración real y
++## selección de punto de respawn.
++##
++## Ejecutar en headless:
++##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_spawn_protection.gd
++##
++## Basado en el parche P0 de ChatGPT (tests/test_spawn_protection.gd), que no
++## aplicaba por git apply (cabeceras de hunk descuadradas); esta versión se
++## reconstruyó sobre el código real y amplía la cobertura (muerte real,
++## comprobación de que el NPC no dispara, expiración por tiempo de física y
++## criterios de selección de respawn).
++
++var _passes := 0
++var _fails: Array[String] = []
++
++
++func _initialize() -> void:
++	_run()
++
++
++func _check(id: String, condition: bool, detail: String = "") -> void:
++	if condition:
++		_passes += 1
++		print("PASS ", id)
++	else:
++		_fails.append(id)
++		print("FAIL ", id, " ", detail)
++
++
++func _wait_physics(n: int) -> void:
++	for i in n:
++		await physics_frame
++
++
++func _run() -> void:
++	var scene: Node = load("res://scenes/main.tscn").instantiate()
++	root.add_child(scene)
++	for i in 8:
++		await process_frame
++	# Aislar la IA del resto de NPC; las pruebas mueven a mano el NPC vigilado.
++	for n in get_nodes_in_group("npc"):
++		n.set_physics_process(false)
++
++	# Sin tipar: los métodos de protección son dinámicos (script del jugador).
++	var player = scene.get_node("Player")
++	var health: HealthComponent = player.get_node("Health")
++	var mm: MatchManager = get_first_node_in_group("match_manager") as MatchManager
++	var hud = scene.get_node("HUD")
++	var district = scene.get_node("District")
++
++	# ── Protección inicial ───────────────────────────────────────────────
++	var rem0: float = player.get_spawn_protection_remaining()
++	_check("initial_spawn_protected",
++		player.is_spawn_protected() and rem0 > 5.0 and rem0 <= 7.0,
++		"restante=%.2f" % rem0)
++	_check("initial_spawn_on_street", _on_street(player.global_position, district),
++		"pos=%s" % str(player.global_position))
++
++	await process_frame
++	await process_frame
++	_check("hud_indicator_visible_at_start",
++		hud._protection_label != null and hud._protection_label.visible
++		and str(hud._protection_label.text).begins_with("PROTECCION DE RESPAWN")
++		and str(hud._protection_label.text).ends_with(" s"),
++		"texto='%s' visible=%s" % [
++			str(hud._protection_label.text if hud._protection_label != null else "<null>"),
++			str(hud._protection_label.visible if hud._protection_label != null else false)])
++
++	# ── Bloqueo de daño ──────────────────────────────────────────────────
++	var before := health.current
++	var accepted := DamageSystem.apply_damage(player, 25.0, null)
++	_check("damage_blocked_during_initial_protection",
++		not accepted and is_equal_approx(health.current, before),
++		"accepted=%s hp=%.1f" % [str(accepted), health.current])
++
++	# ── NPC: no detecta ni ataca al jugador protegido ────────────────────
++	# NPC en la misma calle a 10,5 m del spawn (3, 0, 3), línea de visión
++	# limpia: sin protección lo vería; con protección no debe verlo.
++	var npc := get_nodes_in_group("npc")[0] as NpcController
++	npc.setup(player)
++	npc.global_position = Vector3(3.0, 0.0, 13.5)
++	npc.velocity = Vector3.ZERO
++	await _wait_physics(1)
++	_check("npc_cannot_see_protected_player",
++		not npc._can_see_player(),
++		"dist=%.1f state=%s" % [npc.global_position.distance_to(player.global_position), str(npc.state)])
++
++	# Aunque se le fuerce ATTACK en cada frame (como si ya persiguiera antes
++	# de la protección), _physics_process lo devuelve a PATROL y _tick_attack
++	# no se ejecuta: la munición del NPC no baja en 90 frames (1,5 s).
++	var mag_before: int = npc._mag
++	npc.set_physics_process(true)
++	var reset_ok := true
++	for i in 90:
++		npc.state = NpcController.State.ATTACK
++		await physics_frame
++		if npc.state != NpcController.State.PATROL:
++			reset_ok = false
++	npc.set_physics_process(false)
++	_check("npc_in_attack_resets_to_patrol_while_protected", reset_ok, "state=%s" % str(npc.state))
++	_check("npc_does_not_fire_while_protected",
++		npc._mag == mag_before and not npc._can_see_player(),
++		"mag %d -> %d" % [mag_before, npc._mag])
++
++	# ── Expiración real por tiempo de física ─────────────────────────────
++	# Concedemos 0,25 s y esperamos 30 frames de física (0,5 s): debe expirar
++	# sola, sin tocar la variable a mano.
++	player.grant_spawn_protection(0.25)
++	var short_left: float = player.get_spawn_protection_remaining()
++	await _wait_physics(30)
++	var expired: bool = not player.is_spawn_protected()
++	await process_frame
++	await process_frame
++	_check("protection_expires_with_physics_time",
++		short_left > 0.0 and short_left <= 0.25 and expired,
++		"inicial=%.2f restante=%.2f expirada=%s" % [short_left, player.get_spawn_protection_remaining(), str(expired)])
++	_check("hud_indicator_hidden_after_expiry",
++		hud._protection_label != null and not hud._protection_label.visible,
++		"visible=%s" % str(hud._protection_label.visible if hud._protection_label != null else false))
++
++	# ── Daño permitido tras expirar ──────────────────────────────────────
++	before = health.current
++	accepted = DamageSystem.apply_damage(player, 10.0, null)
++	_check("damage_allowed_after_protection",
++		accepted and is_equal_approx(health.current, before - 10.0),
++		"accepted=%s hp=%.1f -> %.1f" % [str(accepted), before, health.current])
++
++	# ── El NPC vuelve a ver y atacar tras expirar ────────────────────────
++	# A 4,5 m con la calle x=3 despejada el disparo del NPC impacta seguro.
++	npc.global_position = Vector3(3.0, 0.0, 7.5)
++	npc.velocity = Vector3.ZERO
++	npc._mag = NpcController.MAG_SIZE
++	npc._cooldown = 0.0
++	npc.state = NpcController.State.ATTACK
++	var sees_after: bool = npc._can_see_player()
++	var hp_before_attack: float = health.current
++	npc.set_physics_process(true)
++	await _wait_physics(3)
++	npc.set_physics_process(false)
++	_check("npc_sees_and_attacks_after_protection",
++		sees_after and health.current < hp_before_attack and npc._mag < NpcController.MAG_SIZE,
++		"ve=%s hp=%.1f -> %.1f mag=%d" % [str(sees_after), hp_before_attack, health.current, npc._mag])
++
++	# ── Muerte real -> respawn -> protección ─────────────────────────────
++	player.grant_spawn_protection(0.0)
++	await _wait_physics(1)
++	var lethal_accepted: bool = DamageSystem.apply_damage(player, 999.0, null)
++	_check("death_then_respawn_grants_protection",
++		lethal_accepted and health.current == health.max_health and player.is_spawn_protected()
++		and player.get_spawn_protection_remaining() > 6.0 and mm.player_deaths >= 1,
++		"letal=%s hp=%.1f restante=%.2f muertes=%d pos=%s" % [
++			str(lethal_accepted), health.current, player.get_spawn_protection_remaining(),
++			mm.player_deaths, str(player.global_position)])
++
++	# Y el respawn directo (_respawn) también concede protección.
++	player.grant_spawn_protection(0.0)
++	player._respawn(null)
++	_check("respawn_grants_protection",
++		player.is_spawn_protected() and player.get_spawn_protection_remaining() > 0.0
++		and health.current == health.max_health,
++		"restante=%.2f hp=%.1f" % [player.get_spawn_protection_remaining(), health.current])
++
++	# ── Selección de punto de respawn ────────────────────────────────────
++	# 1) Todos los candidatos siguen sobre una calle y a y=1.2 (plano suelo).
++	var street_ok := true
++	var bad_spawn := Vector3.ZERO
++	for i in 200:
++		var sp: Vector3 = mm.get_player_spawn()
++		if not _on_street(sp, district) or absf(sp.y - 1.2) > 0.01:
++			street_ok = false
++			bad_spawn = sp
++			break
++	_check("respawn_candidates_on_street", street_ok, "muestra=%s" % str(bad_spawn))
++
++	# 2) Evita a los NPC vivos: con todos los NPC en el centro de la calle
++	#    horizontal (10, 0, 1.5), cualquier candidato horizontal queda a
++	#    <= 8.5 m; los verticales (x=1.5, z en [13.5, 20]) quedan a >= 14.75 m
++	#    (los de z en [1.5, 4.8], a >= 8.5 m y creciendo con z). El elegido
++	#    debe ser siempre un candidato vertical por encima de 8.51 m.
++	var vehicles := get_nodes_in_group("vehicle")
++	var veh: Node3D = vehicles[0] as Node3D
++	veh.global_position = Vector3(90.0, 0.0, 91.5)
++	for n in get_nodes_in_group("npc"):
++		n.global_position = Vector3(10.0, 0.0, 1.5)
++		n.velocity = Vector3.ZERO
++	var far_from_npc := true
++	var min_d_npc := 999.0
++	var worst_npc := Vector3.ZERO
++	for i in 40:
++		var sp2: Vector3 = mm.get_player_spawn()
++		var d: float = Vector2(sp2.x - 10.0, sp2.z - 1.5).length()
++		if d < min_d_npc:
++			min_d_npc = d
++			worst_npc = sp2
++		if d <= 8.51 or not _on_street(sp2, district):
++			far_from_npc = false
++	_check("respawn_avoids_living_npcs", far_from_npc,
++		"dist_min=%.2f muestra=%s" % [min_d_npc, str(worst_npc)])
++
++	# 3) Evita el vehículo: con todos los NPC muertos (se ignoran) y el coche
++	#    en (1.5, 0, 16.5), los candidatos verticales quedan como máximo a
++	#    15 m; los horizontales lejanos (z=1.5, x~20) superan los 15 m. El
++	#    elegido debe ser horizontal (z=1.5) y quedar a >= 12 m del coche.
++	for n in get_nodes_in_group("npc"):
++		n.state = NpcController.State.DEAD
++	veh.global_position = Vector3(1.5, 0.0, 16.5)
++	veh.linear_velocity = Vector3.ZERO
++	veh.angular_velocity = Vector3.ZERO
++	var far_from_vehicle := true
++	var min_d_veh := 999.0
++	var worst_veh := Vector3.ZERO
++	for i in 40:
++		var sp3: Vector3 = mm.get_player_spawn()
++		var dv: float = Vector2(sp3.x - veh.global_position.x, sp3.z - veh.global_position.z).length()
++		if dv < min_d_veh:
++			min_d_veh = dv
++			worst_veh = sp3
++		if not _on_street(sp3, district) or absf(sp3.z - 1.5) > 0.01 or dv < 12.0:
++			far_from_vehicle = false
++	_check("respawn_avoids_vehicle", far_from_vehicle,
++		"dist_min=%.2f muestra=%s" % [min_d_veh, str(worst_veh)])
++
++	# ── resumen ──────────────────────────────────────────────────────────
++	# Liberar la escena antes de salir para no dejar nodos colgando.
++	scene.free()
++	print("")
++	print("RESULTADO: %d/%d" % [_passes, _passes + _fails.size()])
++	if _fails.is_empty():
++		print("TODAS LAS PRUEBAS OK")
++	else:
++		print("FALLARON: %s" % ", ".join(_fails))
++	quit(0 if _fails.is_empty() else 1)
++
++
++## Réplica independiente de la regla de calzada (no reutiliza el código del
++## district_generator para que la verificación sea honesta).
++func _on_street(pos: Vector3, district) -> bool:
++	var block: float = district.block_size
++	var street: float = district.street_width
++	var cols: int = district.grid_cols
++	var rows: int = district.grid_rows
++	var cell := block + street
++	var total_x: float = cols * cell + street
++	var total_z: float = rows * cell + street
++	if pos.x < -street * 0.5 - 0.01 or pos.x > total_x - street * 0.5 + 0.01:
++		return false
++	if pos.z < -street * 0.5 - 0.01 or pos.z > total_z - street * 0.5 + 0.01:
++		return false
++	var tol := 0.3
++	var in_block_x := false
++	var in_block_z := false
++	for i in cols:
++		var start := street + i * cell
++		var end := start + block
++		if pos.x > start - tol and pos.x < end + tol:
++			in_block_x = true
++	for j in rows:
++		var start_z := street + j * cell
++		var end_z := start_z + block
++		if pos.z > start_z - tol and pos.z < end_z + tol:
++			in_block_z = true
++	return not (in_block_x and in_block_z)
+diff --git a/tests/test_spawn_protection.gd.uid b/tests/test_spawn_protection.gd.uid
+new file mode 100644
+index 0000000..71c6d56
+--- /dev/null
++++ b/tests/test_spawn_protection.gd.uid
+@@ -0,0 +1 @@
++uid://cdo0w2i05bopd
+diff --git a/tests/test_weapons_inventory.gd b/tests/test_weapons_inventory.gd
+index 2e4b8b2..7a848e7 100644
+--- a/tests/test_weapons_inventory.gd
++++ b/tests/test_weapons_inventory.gd
+@@ -162,6 +162,11 @@ func _run() -> void:
+ 		"mag=%d reserve=%d (esperado 12/28)" % [wm.get_magazine(), wm.ammo.reserve_of("9mm")])
+ 
+ 	# ── 9. El daño se aplica correctamente ───────────────────────────────
++	# Protección P0 (Alpha 1.1): el jugador nace con 7 s de protección y esta
++	# suite mide daño directo; la expiramos para que T09a/T10d no dependan
++	# del tiempo transcurrido.
++	if player.has_method("grant_spawn_protection"):
++		player.grant_spawn_protection(0.0)
+ 	var hp0: float = health.current
+ 	DamageSystem.apply_damage(player, 30.0, null)
+ 	_ok("T09a_daño_al_jugador", health.current == hp0 - 30.0,
