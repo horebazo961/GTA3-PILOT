@@ -1,8 +1,25 @@
 extends CanvasLayer
 ## Minimal debug HUD for foundation testing.
-
+## Fase 1 (orden de desarrollo): se añade estado de combate — salud, arma
+## equipada, cargador, reserva, recarga, indicador de interacción y
+## resumen de inventario — sin tocar la línea de depuración original.
 
 @onready var label: Label = $Margin/Label
+
+var _player: CharacterBody3D
+var _manager: WeaponManager
+var _health: HealthComponent
+
+var _hp_bar: ProgressBar
+var _hp_text: Label
+var _wpn_label: Label
+var _reload_label: Label
+var _hint_label: Label
+var _inv_label: Label
+
+
+func _ready() -> void:
+	_build_combat_ui()
 
 
 func _process(_delta: float) -> void:
@@ -14,3 +31,166 @@ func _process(_delta: float) -> void:
 	label.text = "GTA3-PILOT  |  pos (%.1f, %.1f, %.1f)  |  WASD move  |  mouse look  |  Esc free cursor" % [
 		pos.x, pos.y, pos.z
 	]
+	if _player == null:
+		_bind_player(player)
+
+
+## Enlaza señales de salud/combate la primera vez que aparece el jugador.
+func _bind_player(player: CharacterBody3D) -> void:
+	_player = player
+	_health = player.get_node_or_null("Health") as HealthComponent
+	_manager = player.get_node_or_null("WeaponManager") as WeaponManager
+	if _health != null:
+		_health.changed.connect(_on_health_changed)
+		_on_health_changed(_health.current, _health.max_health)
+	if _manager != null:
+		_manager.weapon_changed.connect(func(_w: WeaponData) -> void: _update_weapon_text())
+		_manager.ammo_changed.connect(func(_id: String, _m: int, _r: int) -> void: _update_weapon_text())
+		_manager.reload_changed.connect(_on_reload_changed)
+		_manager.inventory_changed.connect(_update_inv_summary)
+		_manager.item_changed.connect(func(_c: String, _i: String, _n: int) -> void: _update_inv_summary())
+		_update_weapon_text()
+		_update_inv_summary()
+	if player.has_signal("interaction_hint_changed"):
+		player.connect("interaction_hint_changed", Callable(_on_hint_changed))
+		if player.has_method("get_interaction_hint"):
+			_on_hint_changed(str(player.call("get_interaction_hint")))
+
+
+func _on_health_changed(current: float, maximum: float) -> void:
+	_hp_bar.max_value = maximum
+	_hp_bar.value = current
+	_hp_text.text = "%d / %d" % [int(ceil(current)), int(maximum)]
+
+
+func _update_weapon_text() -> void:
+	if _manager == null:
+		return
+	var wd := _manager.get_current()
+	if wd == null:
+		_wpn_label.text = "Desarmado"
+	else:
+		_wpn_label.text = "%s   |   cargador %d   |   reserva %d" % [
+			wd.display_name, _manager.get_magazine(), _manager.get_reserve()]
+
+
+func _on_reload_changed(reloading: bool) -> void:
+	_reload_label.visible = reloading
+
+
+func _on_hint_changed(text: String) -> void:
+	_hint_label.text = text
+
+
+func _update_inv_summary() -> void:
+	if _manager == null:
+		return
+	var s := _manager.get_inventory_summary()
+	var parts: Array[String] = []
+	parts.append("Armas %d" % int(s["weapons"]))
+	var ammo: Dictionary = s["ammo"]
+	for t in Ammunition.KNOWN_TYPES:
+		if int(ammo[t]) > 0:
+			parts.append("%s %d" % [t, int(ammo[t])])
+	var med: Dictionary = s["medical"]
+	for id in med:
+		parts.append("Botiquines %d" % int(med[id]))
+	_inv_label.text = "   |   ".join(parts)
+
+
+func _build_combat_ui() -> void:
+	# Salud (debajo de la línea de depuración)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.anchor_left = 0.0
+	_hp_bar.anchor_top = 0.0
+	_hp_bar.offset_left = 12.0
+	_hp_bar.offset_top = 40.0
+	_hp_bar.offset_right = 232.0
+	_hp_bar.offset_bottom = 58.0
+	_hp_bar.show_percentage = false
+	_hp_bar.max_value = 100.0
+	_hp_bar.value = 100.0
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.25, 0.75, 0.35)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.1, 0.1, 0.1, 0.8)
+	_hp_bar.add_theme_stylebox_override("fill", fill)
+	_hp_bar.add_theme_stylebox_override("background", bg)
+	add_child(_hp_bar)
+
+	_hp_text = Label.new()
+	_hp_text.offset_left = 240.0
+	_hp_text.offset_top = 38.0
+	_hp_text.offset_right = 360.0
+	_hp_text.offset_bottom = 60.0
+	_hp_text.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))
+	_hp_text.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	_hp_text.add_theme_constant_override("shadow_offset_x", 1)
+	_hp_text.add_theme_constant_override("shadow_offset_y", 1)
+	_hp_text.text = "100 / 100"
+	add_child(_hp_text)
+
+	# Arma equipada + munición (abajo a la izquierda)
+	_wpn_label = Label.new()
+	_wpn_label.anchor_top = 1.0
+	_wpn_label.anchor_bottom = 1.0
+	_wpn_label.offset_left = 12.0
+	_wpn_label.offset_top = -56.0
+	_wpn_label.offset_right = 520.0
+	_wpn_label.offset_bottom = -32.0
+	_wpn_label.add_theme_font_size_override("font_size", 18)
+	_wpn_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	_wpn_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	_wpn_label.add_theme_constant_override("shadow_offset_x", 1)
+	_wpn_label.add_theme_constant_override("shadow_offset_y", 1)
+	_wpn_label.text = "Desarmado"
+	add_child(_wpn_label)
+
+	# Estado de recarga
+	_reload_label = Label.new()
+	_reload_label.anchor_top = 1.0
+	_reload_label.anchor_bottom = 1.0
+	_reload_label.offset_left = 12.0
+	_reload_label.offset_top = -32.0
+	_reload_label.offset_right = 520.0
+	_reload_label.offset_bottom = -10.0
+	_reload_label.add_theme_font_size_override("font_size", 16)
+	_reload_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3))
+	_reload_label.text = "RECARGANDO..."
+	_reload_label.visible = false
+	add_child(_reload_label)
+
+	# Indicador de interacción (centro abajo)
+	_hint_label = Label.new()
+	_hint_label.anchor_left = 0.5
+	_hint_label.anchor_right = 0.5
+	_hint_label.anchor_top = 1.0
+	_hint_label.anchor_bottom = 1.0
+	_hint_label.offset_left = -260.0
+	_hint_label.offset_right = 260.0
+	_hint_label.offset_top = -40.0
+	_hint_label.offset_bottom = -16.0
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_label.add_theme_font_size_override("font_size", 18)
+	_hint_label.add_theme_color_override("font_color", Color(0.6, 0.95, 0.6))
+	_hint_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_hint_label.add_theme_constant_override("shadow_offset_x", 1)
+	_hint_label.add_theme_constant_override("shadow_offset_y", 1)
+	_hint_label.text = ""
+	add_child(_hint_label)
+
+	# Resumen de inventario (arriba a la derecha)
+	_inv_label = Label.new()
+	_inv_label.anchor_left = 1.0
+	_inv_label.anchor_right = 1.0
+	_inv_label.offset_left = -480.0
+	_inv_label.offset_right = -12.0
+	_inv_label.offset_top = 8.0
+	_inv_label.offset_bottom = 36.0
+	_inv_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_inv_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
+	_inv_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	_inv_label.add_theme_constant_override("shadow_offset_x", 1)
+	_inv_label.add_theme_constant_override("shadow_offset_y", 1)
+	_inv_label.text = "Armas 0"
+	add_child(_inv_label)
