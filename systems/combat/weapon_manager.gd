@@ -1,12 +1,7 @@
 class_name WeaponManager
 extends Node
-## AUTORIDAD lógica del combate y el inventario (Fases C, D y F).
-##
-## Preparación multijugador: toda acción de juego entra por request_*.
-## Hoy valida y ejecuta en local; en el futuro cada request_* será una RPC
-## que el servidor valida antes de aplicar. El cliente jamás debe modificar
-## salud, munición, armas ni eliminaciones por su cuenta: esa capacidad
-## queda concentrada aquí (y aquí es donde vivirá el servidor).
+## AUTORIDAD logica del combate y el inventario (Fases C, D y F).
+## Preparacion multijugador: toda accion entra por request_*.
 
 signal weapon_changed(weapon_data: WeaponData)
 signal ammo_changed(weapon_id: String, magazine: int, reserve: int)
@@ -16,18 +11,14 @@ signal item_changed(category: String, item_id: String, count: int)
 signal pickup_accepted(kind: String, payload: Dictionary)
 signal pickup_rejected(kind: String, payload: Dictionary, reason: String)
 
-## Catálogo de objetos no arma. "consumable" y "special" quedan reservados.
 const ITEMS := {
-	"medkit": {"display": "Botiquín", "category": "medical", "heal": 40.0, "max": 5},
+	"medkit": {"display": "Botiquin", "category": "medical", "heal": 40.0, "max": 5},
 }
 
-## Estado del inventario. Armas → owned; munición → Ammunition; el resto
-## → items por categoría (medical/consumable/special).
 var owned: Array[WeaponData] = []
 var current_index: int = -1
 var ammo := Ammunition.new()
 var items: Dictionary = {"medical": {}, "consumable": {}, "special": {}}
-## Cargador guardado por arma al cambiar/desequipar.
 var magazines: Dictionary = {}
 
 var _weapon_node: WeaponBase
@@ -55,8 +46,6 @@ func setup(p_camera: Camera3D, p_shooter: CharacterBody3D, p_health: HealthCompo
 	_emit_ammo()
 
 
-# ------------------------------------------------------------------ consultas
-
 func is_unarmed() -> bool:
 	return _weapon_node == null or _weapon_node.data == null or current_index < 0
 
@@ -83,7 +72,6 @@ func has_weapon(weapon_id: String) -> bool:
 	return false
 
 
-## Slot 1-based del arma (0 si no está en el inventario).
 func slot_of(weapon_id: String) -> int:
 	for i in owned.size():
 		if owned[i].weapon_id == weapon_id:
@@ -91,7 +79,6 @@ func slot_of(weapon_id: String) -> int:
 	return 0
 
 
-## Resumen para HUD y pruebas: cinco categorías diferenciadas.
 func get_inventory_summary() -> Dictionary:
 	return {
 		"weapons": owned.size(),
@@ -102,10 +89,6 @@ func get_inventory_summary() -> Dictionary:
 	}
 
 
-# ------------------------------------------------- API request_* (futuras RPC)
-
-## Recoge un pickup. kind: "weapon" | "ammo" | "medical" | "consumable" |
-## "special". Valida TODO el payload: el futuro servidor hará lo mismo.
 func request_pickup(kind: String, payload: Dictionary) -> bool:
 	match kind:
 		"weapon":
@@ -118,7 +101,6 @@ func request_pickup(kind: String, payload: Dictionary) -> bool:
 				pickup_rejected.emit(kind, payload, "already_owned")
 				return false
 			owned.append(wd)
-			# El arma se encuentra con el cargador lleno.
 			magazines[wid] = wd.magazine_size
 			var auto_equip := current_index < 0
 			if auto_equip:
@@ -202,15 +184,12 @@ func request_unequip_weapon() -> bool:
 	return true
 
 
-## Cambio rápido por tecla 1/2/3 (slots 1-based).
 func request_switch_slot(slot: int) -> bool:
 	if slot < 1 or slot > owned.size():
 		return false
 	return request_equip_weapon(owned[slot - 1].weapon_id)
 
 
-## Disparo. La cámara provee origen y dirección; la validación de estado
-## (equipado, cargador, recarga, cadencia) ocurre en WeaponBase.
 func request_fire(from: Vector3, dir: Vector3, aim_factor: float = 1.0) -> Dictionary:
 	if is_unarmed():
 		return {"ok": false, "reason": "unarmed"}
@@ -223,8 +202,6 @@ func request_reload() -> bool:
 	return _weapon_node.start_reload()
 
 
-## Usa un objeto del inventario (botiquines hoy; consumibles/especiales
-## reservados). Solo el servidor podrá curar en el futuro.
 func request_use_item(item_id: String) -> bool:
 	var def: Dictionary = ITEMS.get(item_id, {})
 	if def.is_empty():
@@ -244,11 +221,8 @@ func request_use_item(item_id: String) -> bool:
 		inventory_changed.emit()
 		_play_sfx("heal")
 		return true
-	# consumible/especial: sin definiciones aún (reservado).
 	return false
 
-
-# ------------------------------------------------------------------ internas
 
 func _emit_ammo() -> void:
 	var wd := get_current()
@@ -259,5 +233,26 @@ func _emit_ammo() -> void:
 
 
 func _play_sfx(kind: String) -> void:
-	_player_sfx.stream = SfxBank.get_stream(kind)
+	var am := _find_audio_manager()
+	if am != null:
+		am.play_ui(kind)
+		return
+	_player_sfx.stream = SfxBank.get_stream_variant(kind)
+	_player_sfx.pitch_scale = randf_range(0.97, 1.03)
 	_player_sfx.play()
+
+
+func _find_audio_manager() -> Node:
+	var tree := get_tree()
+	if tree == null:
+		return null
+	var am := tree.root.get_node_or_null("AudioManager")
+	if am != null:
+		return am
+	am = tree.root.get_node_or_null("Main/AudioManager")
+	if am != null:
+		return am
+	var scene := tree.current_scene
+	if scene != null:
+		return scene.get_node_or_null("AudioManager")
+	return null
