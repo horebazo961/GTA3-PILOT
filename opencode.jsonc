@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // PAEH OpenCode Agent Adapter (Capa B) — proyecto GTA3-PILOT.
+  // Los cinco agentes PAEH viven en .opencode/agents/*.md (fuente única; aquí NO se duplican
+  // para evitar fuentes contradictorias). Este archivo solo añade rieles de seguridad de proyecto.
+  // No se modifica ~/.config/opencode ni se amplía ningún permiso global.
+  // default_agent se mantiene en el built-in `build`: paeh-orchestrator se selecciona
+  // explícitamente con --agent paeh-orchestrator o el selector de agentes del TUI (Prueba B).
+  "permissions": [
+    // Publicación vcs requiere aprobación explícita (contrato PAEH §6/§7).
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git merge *", "effect": "ask" },
+    { "action": "shell", "resource": "git tag *", "effect": "ask" }
+  ]
+}

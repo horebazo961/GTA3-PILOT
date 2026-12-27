@@ -22,7 +22,14 @@
       "Exported: dist/GTA3-PILOT.exe + .pck + .console.exe via Godot 4.8-stable",
       "Verified: player spawns at (0,1,6), lands at y=0, on_floor=true, no falling",
       "Audit report: INFORME_AUDITORIA_MUNDO_3D.md",
-      "Export report: INFORME_EXPORTACION.md"
+      "Export report: INFORME_EXPORTACION.md",
+      "ADAPTER: Test A discovery passed - 5 PAEH agents registered (orchestrator + auditor, explorer, planner, verifier)",
+      "ADAPTER: Test B verified orchestrator selected as primary agent",
+      "ADAPTER: Test C delegation orchestrator -> paeh-auditor returned structured RESULT_PROTOCOL result",
+      "ADAPTER: Test D paeh-explorer returned exact path:line references",
+      "ADAPTER: Test E paeh-planner confirmed read-only (no writes)",
+      "ADAPTER: Test F paeh-verifier returned PASS/FAIL/NOT RUN plus permission.rejected negative control",
+      "ADAPTER: Test G negative security verified - edit/shell/subagent blocked in child sessions"
     ],
     "pending_tasks": [
       "Phase 1: implement interactable + camera polish",
@@ -30,7 +37,9 @@
       "Phase 3: world stub"
     ],
     "known_blockers": [
-      "Interact (E) mapped but not implemented"
+      "Interact (E) mapped but not implemented",
+      "PAEH Core Context Engine exposes no executable API (initialize_project_state etc.); adapter integrates via file with schema validation and single writer - BLOCKED for API integration",
+      "test_syntax.py exits 1 under cp1252 console (UnicodeEncodeError on emoji print at line 15) - pre-existing, pending fix - FAILED test"
     ]
   },
   "technical_context": {
@@ -109,7 +118,7 @@
   },
   "metadata": {
     "created_at": "2026-12-24T04:31:47Z",
-    "updated_at": "2026-12-24T12:00:00Z",
+    "updated_at": "2026-12-24T22:10:32Z",
     "schema_migration": "1.0 → 2.0 at 2026-12-24T04:45:00Z by OpenCode agent",
     "milestone": "foundation_repaired_and_exported"
   }
