@@ -41,7 +41,7 @@ comprobaciones esperado sin ningún `FAIL`.
 | `git.clean_tracked` | Aviso (`WARN`) si hay cambios locales en archivos versionados; no es fallo para permitir auditar antes de commitear. |
 | `assets.untracked` | No hay activos sin versionar bajo `assets/` (evita activos “fantasma” fuera del manifiesto). |
 | `assets.size_limit` | Ningún archivo de `assets/` supera 20 MiB (límite de higiene del repo). |
-| `assets.manifest_integrity` | Cada archivo versionado bajo `assets/` está en `docs/audit/asset_manifest.json` con el mismo tamaño y SHA-256; no sobran ni faltan entradas; todos los grupos tienen autor, licencia permitida (`CC0-1.0` o `MIT`), pack y origen. |
+| `assets.manifest_integrity` | Cada archivo versionado bajo `assets/` está en `docs/audit/asset_manifest.json` con el mismo tamaño y SHA-256 canónicos (en texto se normaliza CRLF→LF antes de medir); no sobran ni faltan entradas; todos los grupos tienen autor, licencia permitida (`CC0-1.0` o `MIT`), pack y origen. |
 | `assets.original_names` | Ninguna ruta de activo contiene marcas o nombres de terceros prohibidos (`gta`, `rockstar`, `take2`, `rstar`, `grand_theft`). |
 | `licenses.files` | Existen `LICENSE` (MIT), `assets/visual/LICENSES.md`, `docs/resources_licenses.md` y las licencias de Quaternius. |
 | `licenses.visual_glb_inventory` | Los 14 `.glb` de `assets/visual/` aparecen documentados en `assets/visual/LICENSES.md`. |
@@ -113,13 +113,14 @@ rojo. El resultado más reciente está en la pestaña **Actions** del repositori
 
 - `groups`: prefijo de ruta, pack, autor, licencia (`CC0-1.0` o `MIT`) y origen
   de cada grupo de `assets/`;
-- `files`: ruta relativa, tamaño y SHA-256 de cada archivo versionado bajo
-  `assets/` (72 archivos en la línea base: personajes/animaciones de Quaternius,
-  14 `.glb` visuales CC0 y `.gitkeep`).
-
-`.gitattributes` fija `eol=lf` para los archivos de texto y `binary` para
-`.glb/.bin/.png/...`, de modo que los SHA-256 del manifiesto son idénticos en
-Windows y Linux. Los `.import`, las texturas `*_T_*.png` extraídas por Godot y
+- `files`: ruta relativa, tamaño y SHA-256 canónicos de cada archivo versionado
+  bajo `assets/` (72 archivos en la línea base: personajes/animaciones de
+  Quaternius, 14 `.glb` visuales CC0 y `.gitkeep`). En los archivos de texto
+  (`.md`, `.txt`, `.gltf`, ...) se normaliza CRLF→LF antes de calcular tamaño y
+  hash, de modo que el resultado es idéntico en Windows y Linux aunque
+  `core.autocrlf` esté activo. `.gitattributes` fija además `eol=lf` para texto
+  y `binary` para `.glb/.bin/.png/...` en los checkouts nuevos.
+  Los `.import`, las texturas `*_T_*.png` extraídas por Godot y
 `.godot/` están ignorados por `.gitignore` y se regeneran con `--import`. El detalle por modelo
 de `assets/visual/` (autor, pack, URL de origen y licencia) está en
 `assets/visual/LICENSES.md`; el inventario general, en

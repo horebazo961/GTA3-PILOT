@@ -197,12 +197,30 @@ def git(args: list[str], check: bool = True) -> subprocess.CompletedProcess[str]
     )
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+# Los archivos de texto se normalizan (CRLF -> LF) antes de calcular su
+# SHA-256 y su tamano en el manifiesto, para que el resultado sea identico en
+# Windows y Linux independientemente de core.autocrlf.
+CANONICAL_TEXT_SUFFIXES = {
+    ".md", ".txt", ".gltf", ".json", ".jsonc", ".gd", ".py", ".tscn",
+    ".tres", ".godot", ".cfg", ".yml", ".yaml", ".sh", ".ps1", ".csv",
+    ".patch",
+}
+CANONICAL_TEXT_NAMES = {".gitignore", ".gdignore"}
+
+
+def canonical_asset_bytes(path: Path) -> bytes:
+    data = path.read_bytes()
+    if path.suffix.lower() in CANONICAL_TEXT_SUFFIXES or path.name in CANONICAL_TEXT_NAMES:
+        data = data.replace(b"\r\n", b"\n")
+    return data
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_asset(path: Path) -> str:
+    return sha256_bytes(canonical_asset_bytes(path))
 
 
 def tracked_files() -> list[str]:
@@ -227,13 +245,16 @@ def build_manifest(tracked: list[str]) -> dict:
                 "anade su prefijo a MANIFEST_GROUPS en tools/audit.py"
             )
         path = ROOT / rel
-        files[rel] = {"sha256": sha256_file(path), "size": path.stat().st_size}
+        data = canonical_asset_bytes(path)
+        files[rel] = {"sha256": sha256_bytes(data), "size": len(data)}
     return {
         "schema": 1,
         "generated_by": "tools/audit.py --update-manifest",
         "hash_algorithm": "sha256",
         "notes": (
             "Manifiesto de integridad de todos los archivos versionados bajo assets/. "
+            "En archivos de texto se normaliza CRLF a LF antes de calcular tamano y "
+            "SHA-256, de modo que los hashes son iguales en Windows y Linux. "
             "La licencia y procedencia de cada grupo esta en groups; el detalle por "
             "modelo de assets/visual esta en assets/visual/LICENSES.md."
         ),
@@ -336,10 +357,11 @@ def run_checks(tracked: list[str]) -> dict:
             if not path.exists():
                 mismatches.append(f"{rel}: no existe en disco")
                 continue
-            if entry.get("size") != path.stat().st_size:
+            data = canonical_asset_bytes(path)
+            if entry.get("size") != len(data):
                 mismatches.append(f"{rel}: tamano distinto")
                 continue
-            if entry.get("sha256") != sha256_file(path):
+            if entry.get("sha256") != sha256_bytes(data):
                 mismatches.append(f"{rel}: sha256 distinto")
         if group_errors or missing or extra or mismatches:
             detail_parts = []
