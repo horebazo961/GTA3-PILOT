@@ -1,0 +1,212 @@
+# Auditoría de código — GTA3-PILOT
+
+Este documento describe cómo cualquier persona puede **auditar el repositorio
+sin confiar en la palabra de quien lo modificó**: qué se comprueba de forma
+automática, con qué comandos, qué evidencia queda y qué queda fuera del alcance
+de la automatización.
+
+Regla de trabajo: **VERIFICADO** significa que existe un comando ejecutado y su
+log; lo que no tiene log o captura se declara **NO VERIFICADO**.
+
+## 1. Comandos rápidos
+
+Requisitos: Git, Python 3.10+ y, para las pruebas, Godot 4.8 stable (para
+auditar solo el código y los activos no hace falta Godot).
+
+```bash
+# Auditoría estática (sin Godot):
+python tools/audit.py
+python tools/audit.py --json docs/reports/evidence/audit/audit_report.json
+
+# Verificación completa (auditoría + import + 5 suites headless):
+python tools/verify.py --godot /ruta/a/Godot_v4.8-stable_console.exe \
+  --out-dir docs/reports/evidence/audit
+
+# Regenerar el manifiesto de activos después de añadir/quitar un activo:
+python tools/audit.py --update-manifest
+```
+
+`tools/audit.py` termina con código 0 solo si no hay ningún `FAIL`.
+`tools/verify.py` termina con código 0 solo si la auditoría pasa, la importación
+headless termina con código 0 y las cinco suites dan el número exacto de
+comprobaciones esperado sin ningún `FAIL`.
+
+## 2. Qué comprueba `tools/audit.py`
+
+| Comprobación | Qué verifica |
+|---|---|
+| `git.repo` | El directorio es un repositorio Git válido. |
+| `git.no_build_artifacts` | No hay `dist/`, `build/`, `.godot/`, `artifacts/` ni `.exe/.pck/.dll/.zip/...` versionados. |
+| `git.no_env_files` | No hay archivos `.env` versionados. |
+| `git.clean_tracked` | Aviso (`WARN`) si hay cambios locales en archivos versionados; no es fallo para permitir auditar antes de commitear. |
+| `assets.untracked` | No hay activos sin versionar bajo `assets/` (evita activos “fantasma” fuera del manifiesto). |
+| `assets.size_limit` | Ningún archivo de `assets/` supera 20 MiB (límite de higiene del repo). |
+| `assets.manifest_integrity` | Cada archivo versionado bajo `assets/` está en `docs/audit/asset_manifest.json` con el mismo tamaño y SHA-256; no sobran ni faltan entradas; todos los grupos tienen autor, licencia permitida (`CC0-1.0` o `MIT`), pack y origen. |
+| `assets.original_names` | Ninguna ruta de activo contiene marcas o nombres de terceros prohibidos (`gta`, `rockstar`, `take2`, `rstar`, `grand_theft`). |
+| `licenses.files` | Existen `LICENSE` (MIT), `assets/visual/LICENSES.md`, `docs/resources_licenses.md` y las licencias de Quaternius. |
+| `licenses.visual_glb_inventory` | Los 14 `.glb` de `assets/visual/` aparecen documentados en `assets/visual/LICENSES.md`. |
+| `project.config` | `project.godot` usa `res://scenes/main.tscn` como escena principal y Forward Plus. |
+| `project.res_references` | Todas las referencias `res://` de scripts y escenas existen en disco (41 en la línea base). |
+| `gameplay.*` (18 contratos) | Siguen existiendo los nodos/clases protegidos: `Player` (`CharacterBody3D`), `Collision` (`CollisionShape3D`), `HealthComponent`, `WeaponManager`, `DamageSystem`, `MatchManager`, `NpcController` (`CharacterBody3D`), `MilitaryVehicle` (`RigidBody3D`), `PickupInteraction` (`Area3D`), `CharacterRig`, `VisualAssets` y el arranque de NPC/vehículo/match en `GameBootstrap`. |
+| `tests.inventory` | Están presentes las cinco suites headless esperadas. |
+| `python.syntax` | Todos los `.py` versionados compilan (sin generar `__pycache__`). |
+| `secrets.scan` | Ningún archivo de texto versionado contiene patrones de claves/tokens (`AKIA...`, `ghp_...`, claves privadas PEM, credenciales embebidas en URL de GitHub, etc.). |
+| `audit.files` | Existen `AUDIT.md`, el manifiesto, `tools/audit.py`, `tools/verify.py` y `.github/workflows/ci.yml`. |
+
+El informe JSON incluye commit, rama, resumen (`PASS/FAIL/WARN`) y el detalle
+de cada comprobación.
+
+## 3. Qué comprueba `tools/verify.py`
+
+1. Ejecuta `tools/audit.py` y falla si la auditoría falla.
+2. Ejecuta `Godot --headless --path . --import` para regenerar `.import`,
+   texturas extraídas de los `.glb` y la caché de clases (todo ignorado por
+   Git; no se versiona).
+3. Ejecuta las cinco suites headless y exige **cifras exactas**:
+
+| Suite | Comprobaciones esperadas | Cobertura |
+|---|---:|---|
+| `tests/test_weapons_inventory.gd` | 41 | Armas, inventario, munición, recarga, daño, botiquín, respawn de pickups, distrito, movimiento, UI de inventario |
+| `tests/test_alpha_gameplay.gd` | 40 | Bootstrap, 6 NPC, spawn en calle, impactos, daño/muerte/respawn, marcador, fin de partida, vehículo, audio, navegación por calles |
+| `tests/test_spawn_protection.gd` | 16 | Protección de aparición, bloqueo de daño, expiración, respawn lejos de NPC/vehículo |
+| `tests/test_characters_rig.gd` | 31 | Rigs 3D articulados, animaciones, reacciones de NPC |
+| `tests/test_audio_phase21.gd` | 22 | Buses, pools, síntesis y variantes de audio |
+| **Total** | **150** | |
+
+Cada suite se considera aprobada solo si su código de salida es 0, no hay
+timeout, el resumen impreso coincide exactamente con lo esperado y no hay
+`FAIL`. Los diagnósticos del motor (`ERROR:`/`WARNING:` en consola) se guardan
+en el informe como transparencia, pero no cambian el veredicto por sí solos;
+los conocidos de la línea base son:
+
+- `test_alpha_gameplay`: `ERROR: Parameter "material" is null.` en headless
+  (40/40 correctas; no aparece en ventana ni en el ejecutable exportado).
+- Avisos `WARNING: N ObjectDB instances were leaked at exit` al cerrar en
+  headless (`test_alpha_gameplay`, `test_spawn_protection`,
+  `test_characters_rig` y `test_audio_phase21`); todas las suites terminan con
+  exit 0 y el número exacto de comprobaciones correctas.
+
+`--out-dir` guarda `audit_report.json`, `verify_report.json` y los `.txt` /
+`.stderr.txt` de importación y de cada suite (extensión `.txt` para que Git no
+los ignore con `*.log`). `--skip-import` omite el paso 2 si
+ya se importó antes. `--timeout` ajusta el límite por paso (300 s por defecto).
+
+## 4. Integración continua (GitHub Actions)
+
+`.github/workflows/ci.yml` se ejecuta en `push` a `main`, en cada
+`pull_request` y manualmente (`workflow_dispatch`), con permisos de solo
+lectura:
+
+- Job **audit**: `python tools/audit.py --json artifacts/audit_report.json` y
+  publicación del informe como artefacto.
+- Job **tests** (depende de `audit`): descarga Godot 4.8-stable Linux oficial,
+  ejecuta `python tools/verify.py --godot ... --out-dir artifacts/verify` y
+  publica todos los logs e informes como artefacto `verify-evidence`.
+
+Un fallo de auditoría, de importación o de cualquier suite pone el check en
+rojo. El resultado más reciente está en la pestaña **Actions** del repositorio:
+<https://github.com/horebazo961/GTA3-PILOT/actions>.
+
+## 5. Procedencia e integridad de los activos
+
+`docs/audit/asset_manifest.json` (formato `schema: 1`) contiene:
+
+- `groups`: prefijo de ruta, pack, autor, licencia (`CC0-1.0` o `MIT`) y origen
+  de cada grupo de `assets/`;
+- `files`: ruta relativa, tamaño y SHA-256 de cada archivo versionado bajo
+  `assets/` (72 archivos en la línea base: personajes/animaciones de Quaternius,
+  14 `.glb` visuales CC0 y `.gitkeep`).
+
+Los `.import`, las texturas `*_T_*.png` extraídas por Godot y `.godot/` están
+ignorados por `.gitignore` y se regeneran con `--import`. El detalle por modelo
+de `assets/visual/` (autor, pack, URL de origen y licencia) está en
+`assets/visual/LICENSES.md`; el inventario general, en
+`docs/resources_licenses.md`.
+
+**Para añadir o cambiar un activo:**
+
+1. Verifica que su licencia sea compatible (CC0/MIT) y documenta autor, pack,
+   origen y licencia en `assets/visual/LICENSES.md` y/o
+   `docs/resources_licenses.md`.
+2. Copia el archivo a `assets/` y añádelo con `git add`.
+3. Ejecuta `python tools/audit.py --update-manifest`.
+4. Ejecuta `python tools/audit.py` y `python tools/verify.py ...`.
+5. Versiona el activo, `docs/audit/asset_manifest.json` y la documentación en
+   el mismo commit o commits trazables.
+
+No se versionan recursos de Rockstar Games / Take-Two: los personajes y
+animaciones son de Quaternius; armas, munición, botiquín, SUV, edificios y
+atrezo son de Quaternius/Kenney (CC0) vía
+`Touhid-HZ/shooter-asset-library`; el audio es procedural propio.
+
+## 6. Contratos de juego protegidos
+
+La lógica jugable se valida en dos capas:
+
+- **Estática** (`gameplay.*` en `tools/audit.py`): los 18 contratos de la tabla
+  de la sección 2.
+- **Funcional** (suites headless de la sección 3): combate, daño, salud,
+  inventario, IA por calles, vehículo, match, protección de aparición y rigs.
+
+La Visual Realism Upgrade 0.1 solo sustituyó mallas/materiales en tiempo de
+ejecución y la orientación inicial del jugador; no cambió colisiones, capas,
+`CharacterBody3D`, `HealthComponent`, `WeaponManager`, `DamageSystem`,
+`MatchManager`, IA, física del vehículo ni pickups (`Area3D`/payload). El
+detalle y las capturas están en
+`docs/reports/VISUAL_REALISM_UPGRADE_0_1.md` y
+`docs/reports/evidence/alpha1_1/visual_3d/`.
+
+## 7. Última verificación local registrada (2026-12-30)
+
+- **Código base:** rama `feat/visual-realism-upgrade-0.1`, commits `c0aed03`
+  (visuales) y `63b556f` (informe/evidencias), base `4f7b1ca`.
+- **Auditoría estática:** sin `FAIL` (se añadió el presente utillaje en el
+  commit de auditoría posterior; ver `docs/reports/evidence/audit/audit_report.json`).
+- **Importación headless + pruebas:** **150/150** en 5 suites, exit 0
+  (`docs/reports/evidence/audit/verify_report.json` y logs `.txt`).
+- **Capturas y FPS (ventana real, AMD Radeon R7 M440, 1280×720, Forward+):**
+  17 capturas y `fps_log.txt` en
+  `docs/reports/evidence/alpha1_1/visual_3d/`; 43,1 FPS en spawn, 48,2 en
+  panorámica, 42,4 con rifle y 42,0 en tercera persona (medición no cerrada;
+  la primera pasada en frío marcó 24,8 FPS).
+- **Ejecutable Windows exportado:** `dist/GTA3-PILOT.exe`
+  (104 418 304 B, SHA-256 `32A5AF32DDCCCAF2B4A5A8A114594EC52D3F492C7D406806D87BCC445E4D4249`),
+  `dist/GTA3-PILOT.pck` (38 215 132 B, SHA-256
+  `BF26BDC08E417BE3756453AE77EC538778199F1AE118EEF590BA683F9A091C9F`) y
+  `dist/GTA3-PILOT.console.exe` (68 809 B). `dist/` está ignorado por Git; los
+  hashes y logs de exportación/ejecución están en
+  `docs/reports/evidence/alpha1_1/visual_3d/`. El rendimiento del `.exe`
+  exportado no se ha medido por separado (solo el de la escena en ventana).
+
+## 8. Límites de la auditoría automática
+
+Lo que estos comandos **no** prueban:
+
+- Que el juego se vea bien o sea divertido: las capturas y el playtest en
+  ventana/ejecutable son revisión humana y quedan documentados aparte.
+- El rendimiento del `.exe` exportado ni otras GPU/resoluciones/mandos.
+- Correctitud legal más allá de la procedencia declarada: el manifiesto
+  demuestra integridad (SHA-256) y que la documentación de licencias existe,
+  no sustituye una revisión legal de cada pack.
+- La lógica de juego más allá de lo que cubren las 150 comprobaciones y los
+  contratos estáticos; cambios de balance o nuevas funciones requieren pruebas
+  nuevas (y actualizar las cifras esperadas en `tools/verify.py` y este
+  documento de forma deliberada).
+- La ejecución en Linux de las suites se valida en CI; la verificación local
+  de referencia (capturas, FPS, export y `.exe`) es Windows con Godot 4.8.
+- Los patrones de secretos son heurísticos y solo cubren archivos de texto
+  versionados.
+
+## 9. Reproducir desde un clon limpio
+
+```bash
+git clone https://github.com/horebazo961/GTA3-PILOT.git
+cd GTA3-PILOT
+python tools/audit.py
+# Con Godot 4.8 stable en el PATH (o pasando --godot):
+python tools/verify.py --out-dir /tmp/gta3pilot-verify
+```
+
+La primera ejecución de `verify.py` ejecuta `--import`, que genera los archivos
+necesarios para abrir el proyecto en Godot 4.8 (Forward Plus). Los archivos
+generados no se versionan y no son necesarios para `audit.py`.
