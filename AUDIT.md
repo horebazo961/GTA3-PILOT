@@ -161,12 +161,18 @@ detalle y las capturas están en
 
 ## 7. Última verificación local registrada (2026-12-30)
 
-- **Código base:** rama `feat/visual-realism-upgrade-0.1`, commits `c0aed03`
-  (visuales) y `63b556f` (informe/evidencias), base `4f7b1ca`.
-- **Auditoría estática:** sin `FAIL` (se añadió el presente utillaje en el
-  commit de auditoría posterior; ver `docs/reports/evidence/audit/audit_report.json`).
+- **Código base:** `main`, merge `496eafc` de
+  `feat/visual-realism-upgrade-0.1` (visuales `c0aed03`, informe `63b556f`,
+  base `4f7b1ca`). Utillaje de auditoría: `e7f8e9e`; normalización de EOL y
+  hash canónico: `6db43e1` y `428daf3`.
+- **Auditoría estática:** 34 `OK`, 0 `FAIL`, 0 `WARN` en local (ver
+  `docs/reports/evidence/audit/audit_report.json`).
 - **Importación headless + pruebas:** **150/150** en 5 suites, exit 0
   (`docs/reports/evidence/audit/verify_report.json` y logs `.txt`).
+- **CI (GitHub Actions):** workflow «CI - Auditoria y pruebas» ejecutado con
+  éxito en `main` (`push` `d49e591`, run
+  <https://github.com/horebazo961/GTA3-PILOT/actions/runs/52895805290>):
+  job de auditoría y job de pruebas Godot headless en Linux, ambos en verde.
 - **Capturas y FPS (ventana real, AMD Radeon R7 M440, 1280×720, Forward+):**
   17 capturas y `fps_log.txt` en
   `docs/reports/evidence/alpha1_1/visual_3d/`; 43,1 FPS en spawn, 48,2 en
