@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS  T01_gltf_carga_survivor_male_ranger
+PASS  T02_esqueleto_humanoide_survivor_male_ranger
+PASS  T03_mallas_articuladas_survivor_male_ranger
+PASS  T04_materiales_pbr_survivor_male_ranger
+PASS  T01_gltf_carga_bandit_male_peasant
+PASS  T02_esqueleto_humanoide_bandit_male_peasant
+PASS  T03_mallas_articuladas_bandit_male_peasant
+PASS  T04_materiales_pbr_bandit_male_peasant
+PASS  T01_gltf_carga_bandit_female_peasant
+PASS  T02_esqueleto_humanoide_bandit_female_peasant
+PASS  T03_mallas_articuladas_bandit_female_peasant
+PASS  T04_materiales_pbr_bandit_female_peasant
+PASS  T05_banco_ual_completo_e_inplace
+PASS  T06_rig_aislado_construido
+PASS  T07_rig_locomocion_y_apuntado
+PASS  T08_rig_disparo_y_retorno
+PASS  T09_rig_recarga_ajustada_al_tiempo_del_arma
+PASS  T10_rig_reaccion_impacto
+PASS  T11_rig_salto_y_aterrizaje
+PASS  T12_rig_muerte_persistente_y_reset
+[DistrictGenerator] Generated 5x5 blocks (seed=42)
+[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+[ALPHA] Bootstrap OK — NPC, vehículo y Deathmatch activos
+PASS  T13_jugador_tiene_rig_bajo_Mesh
+PASS  T14_contratos_de_nodos_conservados
+PASS  T15_perspectiva_FPS_oculta_y_TPS_muestra_personaje
+PASS  T16_jugador_reacciona_a_dano
+PASS  T17_jugador_dispara_y_rig_reproduce_disparo
+PASS  T18_jugador_recarga_y_rig_reproduce_recarga
+PASS  T19_npc_con_rig_articulado_sin_capsula_visual
+PASS  T20_npc_animaciones_patrulla_persecucion_apuntado
+PASS  T21_npc_reacciona_a_impacto
+PASS  T22_npc_dispara_y_rig_reproduce_disparo
+PASS  T23_npc_muerte_animada_y_respawn_con_rig
+
+RESULTADO: 31/31 pruebas correctas
+TODAS LAS PRUEBAS OK
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
