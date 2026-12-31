@@ -48,6 +48,7 @@ func _spawn_all() -> void:
 	for i in count:
 		var npc := NpcController.new()
 		npc.name = "NPC_%d" % i
+		npc.rig_model = CharacterRig.Model.PEASANT_MALE if i % 2 == 0 else CharacterRig.Model.PEASANT_FEMALE
 		npc.position = _pick_spawn(rng, district, anchor, spawn_min_distance)
 		add_child(npc)
 		npc.setup(_player)
@@ -80,6 +81,7 @@ func respawn_one() -> void:
 	var npc := NpcController.new()
 	_spawn_counter += 1
 	npc.name = "NPC_respawn_%d" % _spawn_counter
+	npc.rig_model = CharacterRig.Model.PEASANT_MALE if _spawn_counter % 2 == 1 else CharacterRig.Model.PEASANT_FEMALE
 	npc.position = _pick_spawn(rng, district, anchor, 14.0)
 	add_child(npc)
 	npc.setup(_player)

@@ -1,0 +1,28 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS  A01_legacy_shot
+PASS  A02_legacy_dry
+PASS  A03_legacy_reload
+PASS  A04_shot_pistol
+PASS  A05_shot_rifle
+PASS  A06_shot_shotgun
+PASS  A07_identity_distinct_lengths
+PASS  A08_kind_shot_pistol
+PASS  A09_kind_shot_rifle
+PASS  A10_kind_shot_shotgun
+PASS  A11_kind_reload_rifle
+PASS  A12_impact_concrete
+PASS  A12_impact_metal
+PASS  A12_impact_wood
+PASS  A12_impact_soft
+PASS  A13_variants
+PASS  A14_known_has_shot
+PASS  A15_known_has_impact
+PASS  A16_impact_default
+[DistrictGenerator] Generated 5x5 blocks (seed=42)
+[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+PASS  A17_audio_manager_in_scene
+PASS  A18_play_calls_no_crash
+PASS  A19_weapon_manager_present
+
+RESULT  passes=22  fails=0

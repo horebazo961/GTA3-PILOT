@@ -50,6 +50,11 @@ func is_unarmed() -> bool:
 	return _weapon_node == null or _weapon_node.data == null or current_index < 0
 
 
+func set_viewmodel_visible(show_model: bool) -> void:
+	if _weapon_node != null:
+		_weapon_node.set_viewmodel_visible(show_model)
+
+
 func get_current() -> WeaponData:
 	if current_index < 0 or current_index >= owned.size():
 		return null

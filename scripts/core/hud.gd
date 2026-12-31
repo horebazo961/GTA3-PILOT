@@ -14,6 +14,7 @@ var _hint_label: Label
 var _inv_label: Label
 var _match_label: Label
 var _match_end_label: Label
+var _protection_label: Label
 var _mm_bound: bool = false
 
 func _ready() -> void:
@@ -39,6 +40,11 @@ func _process(_delta: float) -> void:
 		pos.x, pos.y, pos.z]
 	if _match_label != null and mm != null and mm.has_method("get_status_text"):
 		_match_label.text = str(mm.get_status_text())
+	if _protection_label != null and player.has_method("get_spawn_protection_remaining"):
+		var remaining := float(player.call("get_spawn_protection_remaining"))
+		_protection_label.visible = remaining > 0.0
+		if remaining > 0.0:
+			_protection_label.text = "PROTECCION DE RESPAWN  %.1f s" % remaining
 	if _player == null:
 		_bind_player(player)
 
@@ -181,6 +187,18 @@ func _build_combat_ui() -> void:
 	_match_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	_match_label.text = "Deathmatch"
 	add_child(_match_label)
+	_protection_label = Label.new()
+	_protection_label.anchor_left = 0.5
+	_protection_label.anchor_right = 0.5
+	_protection_label.offset_left = -180.0
+	_protection_label.offset_right = 180.0
+	_protection_label.offset_top = 76.0
+	_protection_label.offset_bottom = 102.0
+	_protection_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_protection_label.add_theme_font_size_override("font_size", 16)
+	_protection_label.add_theme_color_override("font_color", Color(0.35, 0.9, 1.0))
+	_protection_label.visible = false
+	add_child(_protection_label)
 	_match_end_label = Label.new()
 	_match_end_label.anchor_left = 0.5
 	_match_end_label.anchor_right = 0.5

@@ -1,75 +1,144 @@
 # GTA3-PILOT
 
-**Original** 3D urban open-world game inspired by the *experience* of Grand Theft Auto III.
+[![CI](https://github.com/horebazo961/GTA3-PILOT/actions/workflows/ci.yml/badge.svg)](https://github.com/horebazo961/GTA3-PILOT/actions/workflows/ci.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-Managed with **PAEH** (Personal AI Engineering Harness) for context, verification and learning.
+Prototipo jugable en 3D de mundo urbano abierto, **original** e inspirado en la
+*experiencia* de Grand Theft Auto III. Hecho con **Godot 4.8** (GDScript,
+Forward Plus, Jolt Physics).
 
-> This project does **not** contain Rockstar Games / Take-Two assets, code, maps, audio or trademarks. All content must remain original.
+> Este proyecto **no** contiene recursos, código, mapas, audio ni marcas de
+> Rockstar Games / Take-Two. Todos los recursos de terceros son **CC0** y su
+> procedencia está documentada en [`assets/visual/LICENSES.md`](assets/visual/LICENSES.md)
+> y [`docs/resources_licenses.md`](docs/resources_licenses.md).
 
-## Status
+## Estado actual
 
-| Phase | Name | State |
-|-------|------|--------|
-| 0 | Onboarding / foundation repo | **Done** (this tree) |
-| 1 | Vertical slice (move + camera + interact) | In progress (basic move + look) |
-| 2 | Vehicle prototype | Not started |
-| 3 | World stub | Not started |
+- **Alpha 1.1 + Visual Realism Upgrade 0.1** (2026-12-30), integrado en `main`.
+- Jugable en local: Deathmatch en un distrito procedural de 5×5 manzanas contra
+  6 NPC, con vehículo, tres armas, inventario, botiquines y audio procedural.
+- Verificado con **150/150** comprobaciones headless en 5 suites y 17 capturas
+  en ventana real (AMD Radeon R7 M440, 1280×720, ~42 FPS en juego).
+- Multijugador online **no implementado**; el modo actual es un jugador contra
+  NPC.
 
-## Requirements
+Detalle verificado en:
+- [`docs/reports/VISUAL_REALISM_UPGRADE_0_1.md`](docs/reports/VISUAL_REALISM_UPGRADE_0_1.md)
+  (cambios visuales, capturas, FPS, hashes del `.exe` y límites conocidos).
+- [`docs/reports/evidence/alpha1_1/visual_3d/`](docs/reports/evidence/alpha1_1/visual_3d/)
+  (evidencias de la última verificación visual).
 
-- **Godot 4.3+** (project configured for 4.3, Forward Plus)
-- No mandatory addons
+## Controles
 
-## Open in Godot
+| Entrada | Acción |
+|---|---|
+| `WASD` / ratón | Mover / mirar |
+| Clic izquierdo / clic derecho | Disparar / apuntar (ADS) |
+| `Espacio` / `Shift` | Saltar / sprintar |
+| `E` | Interactuar: entrar o salir del vehículo, abrir inventario |
+| `F` | Recoger arma, munición o botiquín |
+| `R` | Recargar |
+| `1` / `2` / `3` | Seleccionar arma |
+| `V` | Alternar primera / tercera persona |
+| `Esc` | Liberar el cursor |
 
-1. Install [Godot 4.3+](https://godotengine.org/download/).
-2. Import → select this folder (`project.godot`).
-3. Press **F5** (main scene: `scenes/main.tscn`).
+## Requisitos y ejecución
 
-### Controls (foundation)
+- **Godot 4.8 stable** (el proyecto está configurado para 4.8, Forward Plus).
+- No hay dependencias obligatorias ni addons.
 
-| Input | Action |
-|-------|--------|
-| WASD | Move |
-| Mouse | Look |
-| Space | Jump |
-| Shift | Sprint |
-| Esc | Toggle free cursor |
-| E | Interact (reserved for Phase 1) |
-
-## Layout
-
-```
-.
-├── project.godot          # Godot 4.3 project
-├── scenes/main.tscn       # Test ground + player
-├── scripts/
-│   ├── player/            # On-foot controller
-│   ├── camera/
-│   ├── core/              # HUD, shared
-│   ├── world/
-│   └── vehicle/
-├── assets/                # Original meshes, textures, audio
-├── docs/                  # Architecture, decisions, reports
-├── .paeh/state.json       # PAEH project state
-├── PROJECT_PROFILE.md
-└── PROJECT_STATE.md
-```
-
-## PAEH
-
-From PAEH Core root:
+Para abrir el proyecto: importar esta carpeta en Godot (`project.godot`) y
+pulsar **F5** (escena principal: `scenes/main.tscn`). La primera importación
+genera `.godot/`, los `.import` y las texturas extraídas de los `.glb`
+(ignorados por Git); se puede hacer por consola:
 
 ```bash
-PYTHONPATH=<path-to-PAEH_CORE_v0.3> python -m paeh status --project-root <this-repo>
+Godot_v4.8-stable_win64_console.exe --headless --path . --import
 ```
 
-## Independence
+### Exportar el ejecutable de Windows
 
-- Separate from **PAEH Core** (harness only).
-- Separate from **PVE** (firearm training simulator).
-- Do not mix assets, scenes or state files across those projects.
+```bash
+Godot_v4.8-stable_win64_console.exe --headless --path . \
+  --export-release "Default" dist/GTA3-PILOT.exe
+```
 
-## License
+El resultado son `dist/GTA3-PILOT.exe` y `dist/GTA3-PILOT.pck` (deben permanecer
+juntos); `dist/` está ignorado por Git y los hashes de la última exportación
+están en `docs/reports/evidence/alpha1_1/visual_3d/hashes_sha256.txt`.
 
-MIT — see `LICENSE`. Original content only.
+## Pruebas y auditoría
+
+```bash
+# Auditoría estática de código, activos y licencias (solo requiere Python 3.10+)
+python tools/audit.py
+
+# Verificación completa: auditoría + import + 5 suites headless (150 comprobaciones)
+python tools/verify.py --godot /ruta/a/Godot_v4.8-stable_win64_console.exe \
+  --out-dir docs/reports/evidence/audit
+```
+
+| Suite | Comprobaciones |
+|---|---:|
+| `tests/test_weapons_inventory.gd` | 41 |
+| `tests/test_alpha_gameplay.gd` | 40 |
+| `tests/test_spawn_protection.gd` | 16 |
+| `tests/test_characters_rig.gd` | 31 |
+| `tests/test_audio_phase21.gd` | 22 |
+| **Total** | **150** |
+
+La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta la auditoría
+estática y las cinco suites headless en Linux con Godot 4.8 en cada `push` a
+`main` y en cada `pull_request`.
+
+Todo el procedimiento de auditoría (qué se comprueba, manifiesto SHA-256 de
+activos, contratos de juego protegidos, límites y cómo añadir activos) está en
+[`AUDIT.md`](AUDIT.md).
+
+## Estructura
+
+```text
+scenes/main.tscn                 Escena principal (jugador, HUD, distrito, spawners)
+scripts/
+  player/player_controller.gd    Movimiento, cámara, combate, vehículo, respawn
+  world/district_generator.gd    Distrito procedural 5x5, fachadas GLB y atrezo
+  core/game_bootstrap.gd         Arranque de NPC, vehículo y MatchManager
+  core/hud.gd                    HUD y pantalla final
+systems/
+  characters/combat/match/npc/   Rigs, armas, salud, IA, Deathmatch
+  vehicle/                       SUV militar (RigidBody3D)
+  visuals/visual_assets.gd       Catálogo GLB, escalado/centrado y acabados PBR
+  ui/                            Inventario
+assets/                          Personajes/animaciones Quaternius y GLB visuales CC0
+tests/                           Suites headless (150 comprobaciones)
+tools/                           audit.py, verify.py, visual_capture.gd
+docs/                            Arquitectura, decisiones, informes y evidencias
+AUDIT.md                         Guía de auditoría reproducible
+VISUAL_STYLE_GUIDE.md            Guía de estilo visual implementada
+```
+
+## Recursos y licencias
+
+- Código del proyecto: licencia **MIT** (`LICENSE`).
+- Personajes y animaciones: **Quaternius** (CC0), detalle en
+  `assets/characters/quaternius/licenses/`.
+- Armas, munición, botiquín, SUV, edificios y atrezo: **Quaternius y Kenney**
+  (CC0) vía `Touhid-HZ/shooter-asset-library`; inventario archivo por archivo en
+  `assets/visual/LICENSES.md`.
+- Audio: procedural propio (`systems/combat/audio_manager.gd`).
+- Integridad de todos los archivos de `assets/`: manifiesto SHA-256 en
+  `docs/audit/asset_manifest.json` (se regenera con
+  `python tools/audit.py --update-manifest`).
+
+## Límites conocidos
+
+- Sin LOD ni oclusión; ~42 FPS en juego en R7 M440 a 1280×720 (no llega a 60
+  FPS estables).
+- Los edificios tienen fachadas detalladas solo en una o dos caras.
+- En tercera persona el rig no sostiene el arma en la mano (el viewmodel se
+  oculta).
+- Sin tecla de reinicio tras `FIN`; hay que cerrar y reabrir.
+- Multijugador online no implementado.
+
+Ver el detalle y las condiciones de medida en
+[`docs/reports/VISUAL_REALISM_UPGRADE_0_1.md`](docs/reports/VISUAL_REALISM_UPGRADE_0_1.md).

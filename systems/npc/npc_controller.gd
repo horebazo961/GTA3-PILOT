@@ -25,10 +25,12 @@ signal killed_player(npc: Node)
 
 @export var team: int = 1
 @export var max_health: float = 80.0
+## Modelo visual del rig (CharacterRig.Model). El spawner alterna variantes.
+@export var rig_model: int = CharacterRig.Model.PEASANT_MALE
 
 var state: State = State.IDLE
 var _health: HealthComponent
-var _mesh: MeshInstance3D
+var _rig: CharacterRig
 var _mag: int = MAG_SIZE
 var _cooldown: float = 0.0
 var _reload_left: float = 0.0
@@ -66,25 +68,11 @@ func _ready() -> void:
 	col.shape = cap
 	col.position.y = 0.8
 	add_child(col)
-	_mesh = MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.35
-	capsule.height = 1.6
-	_mesh.mesh = capsule
-	_mesh.position.y = 0.8
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.18, 0.15)
-	_mesh.material_override = mat
-	add_child(_mesh)
-	var head := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.18
-	head.mesh = sphere
-	head.position.y = 1.7
-	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = Color(0.75, 0.55, 0.45)
-	head.material_override = hmat
-	add_child(head)
+	# Rig 3D articulado (mismo esqueleto y animaciones que el jugador).
+	_rig = CharacterRig.new()
+	_rig.name = "CharacterRig"
+	_rig.model = rig_model
+	add_child(_rig)
 	_district = _find_district()
 	_patrol_timer = _rng.randf_range(1.0, 3.0)
 	_pick_patrol()
@@ -103,6 +91,13 @@ func _physics_process(delta: float) -> void:
 	_force_street_time = maxf(_force_street_time - delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
+	# Durante la protección no se conserva una orden de persecución/ataque
+	# adquirida antes de la muerte. El NPC vuelve a patrullar y no dispara.
+	if _player != null and is_instance_valid(_player):
+		if _player.has_method("is_spawn_protected") and bool(_player.call("is_spawn_protected")):
+			if state == State.CHASE or state == State.ATTACK or state == State.RELOAD:
+				state = State.PATROL
+				_pick_patrol()
 	match state:
 		State.IDLE, State.PATROL:
 			_tick_patrol(delta)
@@ -130,6 +125,9 @@ func _physics_process(delta: float) -> void:
 				_mag = MAG_SIZE
 				state = State.ATTACK if _can_see_player() else State.CHASE
 	move_and_slide()
+	if _rig != null:
+		_rig.set_aiming(state == State.ATTACK or state == State.RELOAD)
+		_rig.set_locomotion(velocity, state == State.CHASE)
 	_track_stuck(delta)
 
 func _tick_patrol(delta: float) -> void:
@@ -158,6 +156,8 @@ func _tick_attack(delta: float) -> void:
 	if _mag <= 0:
 		state = State.RELOAD
 		_reload_left = RELOAD_TIME
+		if _rig != null:
+			_rig.play_reload(RELOAD_TIME)
 		return
 	if _cooldown > 0.0:
 		return
@@ -168,6 +168,8 @@ func _tick_attack(delta: float) -> void:
 func _fire_at_player() -> void:
 	_mag -= 1
 	_cooldown = 1.0 / FIRE_RATE
+	if _rig != null:
+		_rig.play_shoot(0.3, 1.8)
 	var origin := global_position + Vector3(0, 1.4, 0)
 	var target := _player.global_position + Vector3(0, 1.2, 0)
 	var dir := (target - origin).normalized()
@@ -301,6 +303,9 @@ func _find_district() -> Node:
 func _can_see_player() -> bool:
 	if _player == null or not is_instance_valid(_player):
 		return false
+	if _player.has_method("is_spawn_protected"):
+		if bool(_player.call("is_spawn_protected")):
+			return false
 	var dist := global_position.distance_to(_player.global_position)
 	if dist > SIGHT_RANGE:
 		return false
@@ -314,6 +319,8 @@ func _can_see_player() -> bool:
 func _on_damaged(_amount: float, source: Node) -> void:
 	if state == State.DEAD:
 		return
+	if _rig != null:
+		_rig.play_hit()
 	if source != null:
 		var p := get_tree().get_first_node_in_group("player")
 		if p:
@@ -323,7 +330,8 @@ func _on_damaged(_amount: float, source: Node) -> void:
 func _on_died(source: Node) -> void:
 	state = State.DEAD
 	velocity = Vector3.ZERO
-	_mesh.material_override.albedo_color = Color(0.2, 0.2, 0.2)
+	if _rig != null:
+		_rig.play_death()
 	died.emit(self, source)
 	var t := get_tree().create_timer(4.0)
 	t.timeout.connect(func() -> void:

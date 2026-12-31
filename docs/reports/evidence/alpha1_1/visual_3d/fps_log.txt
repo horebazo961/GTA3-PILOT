@@ -1,0 +1,29 @@
+GTA3-PILOT - Medicion de FPS en ventana real (VSync desactivado)
+Adaptador: AMD Radeon R7 M440
+Vendor: AMD
+Metodo de render: forward_plus
+Version: 4.8-stable (official)
+Ventana: 1280x720
+
+spawn FPS (1280x720, Forward+): 43.1 fps (108 frames en 2.50 s)
+panoramica ciudad: 48.2 fps (121 frames en 2.51 s)
+FPS en juego con rifle equipado: 42.4 fps (107 frames en 2.52 s)
+tercera persona: 42.0 fps (85 frames en 2.02 s)
+
+Capturas:
+01_spawn_fps.png  1280x720  fps_instant=14.0  vista inicial del jugador en primera persona
+02_city_overview.png  1280x720  fps_instant=42.0  vista aerea del distrito: edificios, calles y lineas de carril
+03_vehicle_suv.png  1280x720  fps_instant=47.0  vehiculo militar: SUV con acabado verde oliva
+04_npc_1.png  1280x720  fps_instant=47.0  NPC con rig 3D articulado (modelo 1)
+04_npc_2.png  1280x720  fps_instant=47.0  NPC con rig 3D articulado (modelo 2)
+05_pickup_weapon_pistol.png  1280x720  fps_instant=15.0  pickup de arma pistol con modelo GLB y anillo
+05_pickup_weapon_rifle.png  1280x720  fps_instant=15.0  pickup de arma rifle con modelo GLB y anillo
+05_pickup_weapon_shotgun.png  1280x720  fps_instant=15.0  pickup de arma shotgun con modelo GLB y anillo
+06_pickup_ammo_9mm.png  1280x720  fps_instant=12.0  pickup de municion 9mm
+06_pickup_ammo_556.png  1280x720  fps_instant=12.0  pickup de municion 556
+06_pickup_ammo_12ga.png  1280x720  fps_instant=12.0  pickup de municion 12ga
+07_pickup_medical_medkit.png  1280x720  fps_instant=12.0  pickup de botiquin (healthpack CC0)
+08_viewmodel_pistol.png  1280x720  fps_instant=12.0  arma pistol equipada vista en primera persona
+08_viewmodel_rifle.png  1280x720  fps_instant=33.0  arma rifle equipada vista en primera persona
+08_viewmodel_shotgun.png  1280x720  fps_instant=30.0  arma shotgun equipada vista en primera persona
+09_third_person_rig.png  1280x720  fps_instant=29.0  tercera persona: rig del jugador y viewmodel oculto

@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "generated_by": "tools/audit.py --update-manifest",
+  "hash_algorithm": "sha256",
+  "notes": "Manifiesto de integridad de todos los archivos versionados bajo assets/. La licencia y procedencia de cada grupo esta en groups; el detalle por modelo de assets/visual esta en assets/visual/LICENSES.md.",
+  "groups": [
+    {
+      "prefix": "assets/animations/",
+      "pack": "Quaternius Universal Animation Library (UAL1)",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com"
+    },
+    {
+      "prefix": "assets/characters/",
+      "pack": "Quaternius Universal Base Characters, Modular Character Outfits (Fantasy), peinados y texturas; rigs combinados con tools/merge_quaternius_characters.py",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com"
+    },
+    {
+      "prefix": "assets/visual/",
+      "pack": "Packs CC0 de Quaternius y Kenney empaquetados por Touhid-HZ/shooter-asset-library",
+      "author": "Quaternius / Kenney",
+      "license": "CC0-1.0",
+      "source": "https://github.com/Touhid-HZ/shooter-asset-library"
+    },
+    {
+      "prefix": "assets/audio/",
+      "pack": "Solo .gitkeep; el audio del juego es procedural (systems/combat/audio_manager.gd)",
+      "author": "GTA3-PILOT contributors",
+      "license": "MIT",
+      "source": "repositorio local"
+    },
+    {
+      "prefix": "assets/materials/",
+      "pack": "Solo .gitkeep; materiales creados en codigo",
+      "author": "GTA3-PILOT contributors",
+      "license": "MIT",
+      "source": "repositorio local"
+    },
+    {
+      "prefix": "assets/meshes/",
+      "pack": "Solo .gitkeep; mallas creadas en codigo o en assets/visual",
+      "author": "GTA3-PILOT contributors",
+      "license": "MIT",
+      "source": "repositorio local"
+    },
+    {
+      "prefix": "assets/textures/",
+      "pack": "Solo .gitkeep; texturas propias del proyecto o de assets/",
+      "author": "GTA3-PILOT contributors",
+      "license": "MIT",
+      "source": "repositorio local"
+    }
+  ],
+  "files": {
+    "assets/animations/quaternius/LICENSE_UniversalAnimationLibrary.txt": {
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061",
+      "size": 332
+    },
+    "assets/animations/quaternius/README.md": {
+      "sha256": "25ec80e3382a6f99ffb02b9bb8d019c68571ebd0e1c44717c0c87d50aadcf353",
+      "size": 2038
+    },
+    "assets/animations/quaternius/README_UniversalAnimationLibrary.txt": {
+      "sha256": "ccd02718886b5a57f10f0a8911a38cfe10c36880e1d6dfa3445923fba32d2a72",
+      "size": 702
+    },
+    "assets/animations/quaternius/UAL1_Standard.glb": {
+      "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+      "size": 7618436
+    },
+    "assets/audio/.gitkeep": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "assets/characters/quaternius/README.md": {
+      "sha256": "8313e2305d0d0fe6645a5513527fd603c3d262331e2805bdbb40f188f4b71cec",
+      "size": 4226
+    },
+    "assets/characters/quaternius/characters/bandit_female_peasant.bin": {
+      "sha256": "121d6ef491b55af3059cec2b46c1860ef199a4b095e0e32c5e519f3245f2adf9",
+      "size": 1022068
+    },
+    "assets/characters/quaternius/characters/bandit_female_peasant.gltf": {
+      "sha256": "a1fe459cc0651f49fc30f5d17c8156e9579c79071a3a607f7eafedb54d843790",
+      "size": 26504
+    },
+    "assets/characters/quaternius/characters/bandit_male_peasant.bin": {
+      "sha256": "09c413a37f996b107e7710b698f63aa01de88340a6e7e67736fb4a9616b4cdeb",
+      "size": 796232
+    },
+    "assets/characters/quaternius/characters/bandit_male_peasant.gltf": {
+      "sha256": "15994f6dec143bb138a28e439d0763b0c883616c3cb46909db44657fc6bc86a5",
+      "size": 28328
+    },
+    "assets/characters/quaternius/characters/survivor_male_ranger.bin": {
+      "sha256": "c69c7105b429ead9aa32fd3c516b857243e8a7af600c2d92fbbab06548bc3ab6",
+      "size": 1664340
+    },
+    "assets/characters/quaternius/characters/survivor_male_ranger.gltf": {
+      "sha256": "7df5980a08d1e16ae09ac511c218832bbfd1fc513f76b8d8e7a873c8a7224cff",
+      "size": 33018
+    },
+    "assets/characters/quaternius/licenses/LICENSE_ModularCharacterOutfitsFantasy.txt": {
+      "sha256": "2202cc2f608c4210790b112e5f121bc2e7f8dced7b5b1c7f4be6203461bdebbb",
+      "size": 728
+    },
+    "assets/characters/quaternius/licenses/LICENSE_UniversalAnimationLibrary.txt": {
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061",
+      "size": 332
+    },
+    "assets/characters/quaternius/licenses/LICENSE_UniversalBaseCharacters.txt": {
+      "sha256": "0f4beaf0fe360a7732e58bbe3dbf60a2422367fbea60cb9ea4add968f383268e",
+      "size": 806
+    },
+    "assets/characters/quaternius/source/.gdignore": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "assets/characters/quaternius/source/base/Superhero_Female_FullBody.bin": {
+      "sha256": "3a8220a485b33d05d879115a50697728b45a151781106033afb8b8c243fca208",
+      "size": 990808
+    },
+    "assets/characters/quaternius/source/base/Superhero_Female_FullBody.gltf": {
+      "sha256": "adedf28000a0716f689b009a70314506fc62f827498f77ba852acb5610f3f3f4",
+      "size": 31656
+    },
+    "assets/characters/quaternius/source/base/Superhero_Male_FullBody.bin": {
+      "sha256": "459003f9745853ae562a85506a2b94dd56515c1f37728f9fa3d2ce1a3e4cd92f",
+      "size": 720076
+    },
+    "assets/characters/quaternius/source/base/Superhero_Male_FullBody.gltf": {
+      "sha256": "e7fcea214ecf8855afbf910b50de6f9c7d1decfb71ca28bad8a4481452dafeb4",
+      "size": 30989
+    },
+    "assets/characters/quaternius/source/hair/Hair_Buns.bin": {
+      "sha256": "811606cc84f0bfdefa2e6f1396f3d94c35138308a96d78a4f447b2e7dfc6ed6c",
+      "size": 205916
+    },
+    "assets/characters/quaternius/source/hair/Hair_Buns.gltf": {
+      "sha256": "cbdd6f509ec8f1021361b53da6fa1a077b95762ebc8bc2d8acae59bb0cb263c1",
+      "size": 23807
+    },
+    "assets/characters/quaternius/source/hair/Hair_SimpleParted.bin": {
+      "sha256": "ecd7c81959f3985d6254458a440daaaa18a8bfbb1dbe111c68a04a72374d54db",
+      "size": 51332
+    },
+    "assets/characters/quaternius/source/hair/Hair_SimpleParted.gltf": {
+      "sha256": "fe0f354d7f95d83d38e15c60794dcc063fa4d60550706f3d7ba51491cdc07c56",
+      "size": 23114
+    },
+    "assets/characters/quaternius/source/outfit/Female_Peasant.bin": {
+      "sha256": "40eccaa2bd545c893142ef7dca0866ea8f20df3a86c67c5615024bc4fe546e83",
+      "size": 658600
+    },
+    "assets/characters/quaternius/source/outfit/Female_Peasant.gltf": {
+      "sha256": "43ba98058b933cae9acbde0f3ef8c3dda4ba9f69f338606f9d87666d9efffb31",
+      "size": 29529
+    },
+    "assets/characters/quaternius/source/outfit/Male_Peasant.bin": {
+      "sha256": "e46bde795f7b69b351d322d7a5628e07131cfb48ed0afe366293f1b3f530433c",
+      "size": 674764
+    },
+    "assets/characters/quaternius/source/outfit/Male_Peasant.gltf": {
+      "sha256": "8f5a6cf6c1cf96e0a0f8e1a861b4245d42b7f88d44e5076da3d48f3fc52f4e76",
+      "size": 32681
+    },
+    "assets/characters/quaternius/source/outfit/Male_Ranger.bin": {
+      "sha256": "5bbb0d42cb324c6c27ce00417e68a876d92978f07d161f83590f0d7c0570eff6",
+      "size": 1746884
+    },
+    "assets/characters/quaternius/source/outfit/Male_Ranger.gltf": {
+      "sha256": "e1033a212332d84d98c19bc4927c621635478d0aa15d13c79da68d3ba9e0196f",
+      "size": 41447
+    },
+    "assets/characters/quaternius/textures/T_Eye_Brown.png": {
+      "sha256": "d08e3356a83211bc6ca21fe3a8e39f4b5c1a3b8f85457fc2c0fb57be09935025",
+      "size": 35958
+    },
+    "assets/characters/quaternius/textures/T_Eye_Normal.png": {
+      "sha256": "9ed61f7726a54fe346a78b9e5a18905d8e2b88f86235d97f53cd207a26f3f8c7",
+      "size": 15099
+    },
+    "assets/characters/quaternius/textures/T_Hair_1_BaseColor.png": {
+      "sha256": "9900ca9c7ff040c13b07923228284b38529a264a2e9a1b3c8f30a55827c3b5f6",
+      "size": 701312
+    },
+    "assets/characters/quaternius/textures/T_Hair_1_Normal.png": {
+      "sha256": "e15b22f5a74c53c925e3291bf85fdf77447ff8d381908d0a2cdcc5e37e437f8f",
+      "size": 1291248
+    },
+    "assets/characters/quaternius/textures/T_Hair_2_BaseColor.png": {
+      "sha256": "24449726d8b153be09e86f5e0b73ebb972fb7906719545846f5e429f55d3a529",
+      "size": 807944
+    },
+    "assets/characters/quaternius/textures/T_Hair_2_Normal.png": {
+      "sha256": "a57bfb8ce256d4bdf5be9bf6f7617b1f61c94dbc9dc1f41956b63c5fc81045ab",
+      "size": 1499454
+    },
+    "assets/characters/quaternius/textures/T_Peasant_BaseColor.png": {
+      "sha256": "386d6b5c4f9e312ade71a32e4009259d9ff1f45728ba3814883c7833d30ad957",
+      "size": 710824
+    },
+    "assets/characters/quaternius/textures/T_Peasant_Normal.png": {
+      "sha256": "570c4779b762536fb1c6656b3c8f20e118b05c1c20ac519b4ca4feb0d79b8636",
+      "size": 916744
+    },
+    "assets/characters/quaternius/textures/T_Peasant_ORM.png": {
+      "sha256": "5cafe4cdc15bfbae168daa0dd15b3d7aea49ba1b8eb8c2441e4ee98948acd846",
+      "size": 708586
+    },
+    "assets/characters/quaternius/textures/T_Ranger_BaseColor.png": {
+      "sha256": "ac6476000973e3eb532954b9d036f0adb59648c3c3fef57b40f5ccf83da81c3a",
+      "size": 902758
+    },
+    "assets/characters/quaternius/textures/T_Ranger_Normal.png": {
+      "sha256": "7246e7fdda2f910982f38f572cf724bd038b302f10ed08fb2948eb3cb22d7ea0",
+      "size": 991333
+    },
+    "assets/characters/quaternius/textures/T_Ranger_ORM.png": {
+      "sha256": "b3b865601687213bd50131cd841606a30f6b0b8890ae7dee28fa89d1271603ba",
+      "size": 852010
+    },
+    "assets/characters/quaternius/textures/T_Regular_Female_Dark_BaseColor.png": {
+      "sha256": "2341edb6a6d33f9334addd04461e2cbe34b8f86716be5e33ca5f2fdc2528b885",
+      "size": 507940
+    },
+    "assets/characters/quaternius/textures/T_Regular_Female_Normal.png": {
+      "sha256": "adc1fe1f14297995d7eb57f7c8bfd1ea47c791c041a82c9f98d93159bdf9040a",
+      "size": 970103
+    },
+    "assets/characters/quaternius/textures/T_Regular_Female_Roughness.png": {
+      "sha256": "54f814035b6838a34618f916abe621454196c49af430e7cb05a1980771f10129",
+      "size": 882205
+    },
+    "assets/characters/quaternius/textures/T_Regular_Male_Dark_BaseColor.png": {
+      "sha256": "de442dccb69d47d85164f06c45ddac9cfbb17c5353caeabaa319b853962130ea",
+      "size": 498626
+    },
+    "assets/characters/quaternius/textures/T_Regular_Male_Normal.png": {
+      "sha256": "203bacaa1d68e9b9f11abb76a4c5c8c57c08cbc52bdfd4b6ffd6780de4554b51",
+      "size": 1033284
+    },
+    "assets/characters/quaternius/textures/T_Regular_Male_Roughness.png": {
+      "sha256": "f2b54befbe88f676e0de37bdb90decfa7b07ebd6768fc7c45c5460f13337c463",
+      "size": 843898
+    },
+    "assets/characters/quaternius/textures/T_Superhero_Female_Dark_BaseColor.png": {
+      "sha256": "e491541723727c82fdcd0104dcfdd11d64fcf3ac4aa06edde2e4a1df8d81b4bf",
+      "size": 497983
+    },
+    "assets/characters/quaternius/textures/T_Superhero_Female_Normal.png": {
+      "sha256": "c2829adc877c8773189b6d2c82e683230466af513d6a6c601d1a17e286bacdd4",
+      "size": 965717
+    },
+    "assets/characters/quaternius/textures/T_Superhero_Female_Roughness.png": {
+      "sha256": "96189ed3601bfeb39c7b764c0f0c5505826f7a9ce8901f8192f23221964d2ef4",
+      "size": 883444
+    },
+    "assets/characters/quaternius/textures/T_Superhero_Male_Dark.png": {
+      "sha256": "d2b4127e785a82e0ee36d01a7fbd245440aadaa699ccf6096ca11af61a78bc30",
+      "size": 523356
+    },
+    "assets/characters/quaternius/textures/T_Superhero_Male_Normal.png": {
+      "sha256": "aebc8e916fd1b14763ba42667834c7cdf12431decffc26c6f99a11baabcee092",
+      "size": 1131239
+    },
+    "assets/characters/quaternius/textures/T_Superhero_Male_Roughness.png": {
+      "sha256": "278062b989cda8b14e2dbb89a01dc9dcff6b5c875f9ed0d3a3a18eafe923dc25",
+      "size": 845793
+    },
+    "assets/materials/.gitkeep": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "assets/meshes/.gitkeep": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "assets/textures/.gitkeep": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "assets/visual/LICENSES.md": {
+      "sha256": "a176255ff51016475aa217dde10ef0c66677b4209a3cb5d112ee91a940283a37",
+      "size": 3692
+    },
+    "assets/visual/ammo/k-weapon-ammo-machinegun.glb": {
+      "sha256": "db82b55efdeb85cdf16d2b08815c71c29aae9464fd3e19ddc6d74064f864334b",
+      "size": 109860
+    },
+    "assets/visual/ammo/k-weapon-ammo-shotgun.glb": {
+      "sha256": "2984d219064c7db0e3a126238fe60cf0dbf5a7b889ea7c2792a944baf2b36ab1",
+      "size": 17316
+    },
+    "assets/visual/ammo/k-weapon-ammo-uzi.glb": {
+      "sha256": "ee6f100ae3c43a9f092122223b976e9d23c9006cfc18aa44c50761368d8c6a9b",
+      "size": 62276
+    },
+    "assets/visual/buildings/q-downtown-building-large-2.glb": {
+      "sha256": "3e3f2fa4fc898cce60c89e90153b7b16701268dce9ed9bb06a0b1a66bd85678b",
+      "size": 7757416
+    },
+    "assets/visual/buildings/q-downtown-building-medium-2-001.glb": {
+      "sha256": "c5f94f5db6fef4f0eb559b3d8a9aa99e32c4e849172cf21e81320e50266470e7",
+      "size": 6233208
+    },
+    "assets/visual/buildings/q-downtown-building-small-1.glb": {
+      "sha256": "c3af27d05ac0978d21f33b09b7a3ea09e7e25136b7d74328a03a539248dbeda1",
+      "size": 6120656
+    },
+    "assets/visual/buildings/q-downtown-prop-acunit.glb": {
+      "sha256": "b2796d96bb088a12944c92a2b79f65e5605374f0a867a59664f9425ac02c9955",
+      "size": 1081792
+    },
+    "assets/visual/buildings/q-downtown-prop-planter-single.glb": {
+      "sha256": "ceb946bcf794ad785a613ff517a7ab7a808c3e1f378bc63f46b1c17e941fd3bf",
+      "size": 1494792
+    },
+    "assets/visual/buildings/q-street-streetlight-single.glb": {
+      "sha256": "192da94aa1bce4c5e6cf6e5eaf139cf9d0f4f742f82cd74037d161a556c66508",
+      "size": 61428
+    },
+    "assets/visual/medical/q-scifi-ess-prop-healthpack.glb": {
+      "sha256": "09a744b468ffb53ba36b04233facb03b4165cdaf975bff4082adb79ad0599212",
+      "size": 774616
+    },
+    "assets/visual/vehicles/q-cars-suv.glb": {
+      "sha256": "17834d8f90a3fcf03d07576c079c8feab1830c84fd7dcc221448fcf48ebb1d4b",
+      "size": 194716
+    },
+    "assets/visual/weapons/q-guns50-assaultrifle2-1.glb": {
+      "sha256": "246cba229574fc7e4a34942400e6946f1b4d460fca8370be3c8349cd7d4c345f",
+      "size": 133492
+    },
+    "assets/visual/weapons/q-guns50-pistol-1.glb": {
+      "sha256": "c12f249133900ce7dde89025d04c0cd097659d077f513b43fd3a3f3bdd80bc38",
+      "size": 61520
+    },
+    "assets/visual/weapons/q-guns50-shotgun-1.glb": {
+      "sha256": "755cda1e26dd0e4332c51756d61af09a00cfdaeaf4b263136493a8d98a68fd69",
+      "size": 67768
+    }
+  }
+}

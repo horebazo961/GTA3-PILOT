@@ -90,21 +90,36 @@ func _end_match() -> void:
 
 
 func get_player_spawn() -> Vector3:
-	# Reaparecer SIEMPRE sobre una calle y dentro del plano del suelo
-	# (x,z en [-3, 93]). Antes era un círculo de radio 8 alrededor del
-	# origen: puntos como (-7.9, 1.3) o (4.7, -6.5) caían fuera del suelo y
-	# el jugador aparecía en el vacío, cayendo hasta FALL_LIMIT (visto en
-	# playtest GUI: pos y=-6.2 y y=-41.2).
+	# Los candidatos permanecen en las calles ya verificadas del distrito.
+	# Elegimos el que maximiza la distancia al NPC vivo más cercano y evitamos
+	# reaparecer junto al vehículo. La protección temporal es una segunda barrera.
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	if rng.randf() < 0.5:
-		# Calle horizontal z = 1.5, hacia el este.
-		return Vector3(rng.randf_range(1.5, 20.0), 1.2, 1.5)
-	# Calle vertical x = 1.5, evitando la zona donde nace el vehículo (z ~ 9).
-	var z := rng.randf_range(1.5, 4.8)
-	if rng.randf() < 0.5:
-		z = rng.randf_range(13.5, 20.0)
-	return Vector3(1.5, 1.2, z)
+	var best := Vector3(1.5, 1.2, 1.5)
+	var best_clearance := -1.0
+	var npcs := get_tree().get_nodes_in_group("npc")
+	var vehicles := get_tree().get_nodes_in_group("vehicle")
+	for i in 32:
+		var candidate: Vector3
+		if rng.randf() < 0.5:
+			candidate = Vector3(rng.randf_range(1.5, 20.0), 1.2, 1.5)
+		else:
+			var z := rng.randf_range(1.5, 4.8)
+			if rng.randf() < 0.5:
+				z = rng.randf_range(13.5, 20.0)
+			candidate = Vector3(1.5, 1.2, z)
+		var clearance := 100000.0
+		for npc in npcs:
+			if not is_instance_valid(npc) or npc.get("state") == NpcController.State.DEAD:
+				continue
+			clearance = minf(clearance, candidate.distance_to(npc.global_position))
+		for vehicle in vehicles:
+			if is_instance_valid(vehicle):
+				clearance = minf(clearance, candidate.distance_to(vehicle.global_position) + 4.0)
+		if clearance > best_clearance:
+			best_clearance = clearance
+			best = candidate
+	return best
 
 
 func restart_match() -> void:

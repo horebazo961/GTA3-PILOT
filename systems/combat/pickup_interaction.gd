@@ -22,7 +22,7 @@ var _collected: bool = false
 var _respawn_left: float = 0.0
 var _base_y: float = 0.0
 var _time: float = 0.0
-var _mesh: MeshInstance3D
+var _visual: Node3D
 
 
 func _ready() -> void:
@@ -40,10 +40,8 @@ func _ready() -> void:
 	shape.shape = sphere
 	add_child(shape)
 
-	_mesh = MeshInstance3D.new()
-	_mesh.mesh = _build_mesh()
-	_mesh.material_override = _build_material()
-	add_child(_mesh)
+	_visual = _build_visual()
+	add_child(_visual)
 
 
 func kind_name() -> String:
@@ -110,40 +108,73 @@ func _process(delta: float) -> void:
 		return
 	# Flotación y giro ligero (13 pickups: coste despreciable).
 	_time += delta
-	_mesh.position.y = sin(_time * 2.0) * bob_amplitude
-	_mesh.rotation.y += spin_speed * delta
+	_visual.position.y = sin(_time * 2.0) * bob_amplitude
+	_visual.rotation.y += spin_speed * delta
 
 
-func _build_mesh() -> Mesh:
+## Construye el modelo 3D del pickup (GLB CC0) con un anillo emisivo como
+## marcador de recogida. Sin cajas genericas ni esferas sustitutas.
+func _build_visual() -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "PickupVisual"
 	match kind:
 		Kind.WEAPON:
-			var wd := WeaponData.by_id(str(payload.get("weapon_id", "")))
-			var box := BoxMesh.new()
-			box.size = wd.model_size * 2.2 if wd != null else Vector3(0.3, 0.2, 0.5)
-			return box
+			var wid := str(payload.get("weapon_id", ""))
+			var path := str(VisualAssets.WEAPON_MODEL_PATHS.get(wid, ""))
+			var target_len := 1.0
+			if wid == "pistol":
+				target_len = 0.62
+			var model := VisualAssets.make_centered_model_of_length(path, target_len, Vector3(0.0, 0.0, 16.0))
+			VisualAssets.apply_weapon_finish(model)
+			holder.add_child(model)
+			_add_marker_ring(holder, Color(1.0, 0.82, 0.35, 0.75))
 		Kind.AMMO:
-			var ammo_box := BoxMesh.new()
-			ammo_box.size = Vector3(0.28, 0.2, 0.34)
-			return ammo_box
+			_add_ammo_cluster(holder, str(payload.get("ammo_type", "9mm")))
+			_add_marker_ring(holder, Color(0.9, 0.85, 0.42, 0.75))
 		_:
-			var item_box := BoxMesh.new()
-			item_box.size = Vector3(0.3, 0.24, 0.3)
-			return item_box
+			var med := VisualAssets.make_centered_model(VisualAssets.MEDKIT_MODEL_PATH, 1.15, Vector3(0.0, 0.0, -6.0))
+			holder.add_child(med)
+			_add_marker_ring(holder, Color(1.0, 0.48, 0.48, 0.75))
+	return holder
 
 
-func _build_material() -> StandardMaterial3D:
+## Municion: cartuchos reales del pack Kenney agrupados (sin cajas).
+func _add_ammo_cluster(holder: Node3D, ammo_type: String) -> void:
+	var path := str(VisualAssets.AMMO_MODEL_PATHS.get(ammo_type, VisualAssets.AMMO_MODEL_PATHS["9mm"]))
+	var base_scale := 3.0
+	if ammo_type == "12ga":
+		base_scale = 3.4
+	var offsets: Array[Vector3] = [
+		Vector3(-0.11, 0.0, 0.02),
+		Vector3(0.0, 0.02, 0.0),
+		Vector3(0.11, 0.0, 0.02),
+		Vector3(-0.055, 0.0, 0.09),
+		Vector3(0.055, 0.0, 0.09),
+	]
+	for i in offsets.size():
+		var s := base_scale * (1.06 if i % 2 == 0 else 1.0)
+		var cartridge := VisualAssets.make_centered_model(path, s)
+		cartridge.position = offsets[i]
+		cartridge.rotation_degrees.y = 20.0 * float(i)
+		holder.add_child(cartridge)
+
+
+func _add_marker_ring(holder: Node3D, color: Color) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.46
+	torus.outer_radius = 0.51
+	torus.rings = 28
+	torus.ring_segments = 8
+	ring.mesh = torus
 	var mat := StandardMaterial3D.new()
-	match kind:
-		Kind.WEAPON:
-			mat.albedo_color = Color(0.95, 0.75, 0.2)
-		Kind.AMMO:
-			mat.albedo_color = Color(0.55, 0.6, 0.3)
-		Kind.MEDICAL:
-			mat.albedo_color = Color(0.95, 0.3, 0.3)
-		_:
-			mat.albedo_color = Color(0.6, 0.6, 0.85)
+	mat.albedo_color = color
 	mat.emission_enabled = true
-	mat.emission = mat.albedo_color * 0.35
-	mat.metallic = 0.3
-	mat.roughness = 0.4
-	return mat
+	mat.emission = Color(color.r, color.g, color.b)
+	mat.emission_energy_multiplier = 1.1
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	ring.position = Vector3(0.0, -0.34, 0.0)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(ring)

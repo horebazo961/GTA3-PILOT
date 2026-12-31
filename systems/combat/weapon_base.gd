@@ -21,7 +21,9 @@ var _pending_take: int = 0
 var _ammo: Ammunition
 var _shooter: CharacterBody3D
 
-var _view_mesh: MeshInstance3D
+var _view_holder: Node3D
+var _view_model: Node3D
+var _viewmodel_visible: bool = true
 var _flash: MeshInstance3D
 var _flash_light: OmniLight3D
 var _tracer: MeshInstance3D
@@ -33,9 +35,10 @@ var _tracer_left: float = 0.0
 func setup(p_shooter: CharacterBody3D, p_ammo: Ammunition) -> void:
 	_shooter = p_shooter
 	_ammo = p_ammo
-	_view_mesh = MeshInstance3D.new()
-	_view_mesh.position = Vector3(0.28, -0.22, -0.55)
-	add_child(_view_mesh)
+	_view_holder = Node3D.new()
+	_view_holder.name = "Viewmodel"
+	_view_holder.position = Vector3(0.24, -0.2, -0.34)
+	add_child(_view_holder)
 	_flash = MeshInstance3D.new()
 	var flash_mesh := SphereMesh.new()
 	flash_mesh.radius = 0.05
@@ -80,15 +83,8 @@ func equip(p_data: WeaponData, p_magazine: int) -> void:
 	abort_reload()
 	data = p_data
 	magazine = p_magazine
-	var box := BoxMesh.new()
-	box.size = p_data.model_size
-	_view_mesh.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = p_data.model_color
-	mat.metallic = 0.4
-	mat.roughness = 0.5
-	_view_mesh.material_override = mat
-	_view_mesh.visible = true
+	_build_viewmodel(p_data)
+	_view_holder.visible = _viewmodel_visible
 	visible = true
 
 func unequip() -> void:
@@ -96,6 +92,64 @@ func unequip() -> void:
 	data = null
 	magazine = 0
 	visible = false
+
+## Oculta el viewmodel en tercera persona (el rig no lo sostiene en la mano).
+func set_viewmodel_visible(show_model: bool) -> void:
+	_viewmodel_visible = show_model
+	if _view_holder != null:
+		_view_holder.visible = show_model and data != null
+
+func _build_viewmodel(p_data: WeaponData) -> void:
+	for c in _view_holder.get_children():
+		c.queue_free()
+	_view_model = null
+	var path := str(VisualAssets.WEAPON_MODEL_PATHS.get(p_data.weapon_id, ""))
+	var model := VisualAssets.instantiate(path) if not path.is_empty() else null
+	if model == null:
+		# Respaldo minimo si faltara el GLB (los assets van versionados).
+		var fallback := MeshInstance3D.new()
+		var box_mesh := BoxMesh.new()
+		box_mesh.size = p_data.model_size
+		fallback.mesh = box_mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = p_data.model_color
+		fallback.material_override = mat
+		_view_holder.add_child(fallback)
+		_view_model = fallback
+		_view_holder.rotation_degrees = Vector3.ZERO
+		_set_muzzle(_view_holder.position + Vector3(0.0, 0.02, -p_data.model_size.z * 0.55))
+		return
+	VisualAssets.apply_weapon_finish(model)
+	var box := VisualAssets.local_aabb(model)
+	var length := maxf(box.size.x, 0.01)
+	# Longitud aparente en primera persona (los viewmodels FPS suelen
+	# exagerar el tamano para que el arma se lea bien en pantalla).
+	var target_len := 0.62
+	match p_data.category:
+		WeaponData.Category.PISTOL:
+			target_len = 0.28
+		WeaponData.Category.RIFLE:
+			target_len = 0.66
+		WeaponData.Category.SHOTGUN:
+			target_len = 0.62
+	var s := target_len / length
+	model.scale = Vector3.ONE * s
+	_view_holder.add_child(model)
+	_view_model = model
+	# Los GLB de Quaternius apuntan el canon hacia +X. rotation.y = +90
+	# lleva +X a -Z (adelante); +6 grados extra acerca el arma al centro.
+	_view_holder.rotation_degrees = Vector3(0.0, 96.0, 0.0)
+	_view_holder.position = Vector3(0.23, -0.18, -0.38)
+	var muzzle_x := maxf(box.end.x, 0.0) * s
+	var muzzle_y := (box.position.y + box.size.y * 0.6) * s
+	var muzzle := _view_holder.position + _view_holder.transform.basis * Vector3(muzzle_x, muzzle_y, 0.0)
+	_set_muzzle(muzzle)
+
+func _set_muzzle(pos: Vector3) -> void:
+	if _flash != null:
+		_flash.position = pos
+	if _flash_light != null:
+		_flash_light.position = pos
 
 func abort_reload() -> void:
 	if reloading:

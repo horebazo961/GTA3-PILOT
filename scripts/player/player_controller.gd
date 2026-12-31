@@ -15,25 +15,32 @@ const INTERACT_RADIUS := 3.0
 const TPS_DISTANCE := 3.2
 const TPS_HEIGHT := 1.35
 const TPS_SHOULDER := 0.55
+const SPAWN_PROTECTION_SECONDS := 7.0
 
 signal interaction_hint_changed(text: String)
 signal perspective_changed(is_fps: bool)
 signal died_for_match(source: Node)
+signal spawn_protection_changed(remaining: float)
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _yaw: float = 0.0
+## El jugador aparece mirando hacia el interior del distrito (esquina de la
+## manzana 0,0) en lugar de hacia el horizonte vacio.
+var _yaw: float = -2.35
 var _pitch: float = 0.0
 var _is_fps: bool = true
 var _recoil_offset: float = 0.0
 var _ads: bool = false
 var _in_vehicle: bool = false
 var _vehicle: Node = null
+var _spawn_protection_left: float = SPAWN_PROTECTION_SECONDS
+var _rig: CharacterRig = null
+var _jumping: bool = false
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
 @onready var weapon_manager: WeaponManager = $WeaponManager
 @onready var health: HealthComponent = $Health
-@onready var mesh: MeshInstance3D = $Mesh
+@onready var mesh: Node3D = $Mesh
 
 var _detector: Area3D
 var _pickup_target: PickupInteraction = null
@@ -44,11 +51,20 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Colisiones sólidas del jugador: mundo (1), vehículos (4) y NPC (8).
 	collision_mask = 1 | 4 | 8
+	rotation.y = _yaw
 	if global_position.y < FALL_LIMIT:
 		global_position = SPAWN_POSITION
+	# Rig 3D del jugador (visible en tercera persona, oculto en primera).
+	_rig = CharacterRig.new()
+	_rig.name = "CharacterRig"
+	_rig.model = CharacterRig.Model.RANGER_MALE
+	mesh.add_child(_rig)
 	weapon_manager.setup(camera, self, health)
 	health.died.connect(_on_death)
-	health.damaged.connect(func(_a: float, _s: Node) -> void: _play_sfx("hurt"))
+	health.damaged.connect(func(_a: float, _s: Node) -> void:
+		_play_sfx("hurt")
+		if _rig != null:
+			_rig.play_hit())
 	_sfx = AudioStreamPlayer.new()
 	_sfx.volume_db = -6.0
 	add_child(_sfx)
@@ -89,7 +105,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh_target()
 		return
 	if event.is_action_pressed("reload"):
-		weapon_manager.request_reload()
+		if weapon_manager.request_reload() and _rig != null:
+			var wd := weapon_manager.get_current()
+			_rig.play_reload(wd.reload_time if wd != null else 1.4)
 		return
 	if event.is_action_pressed("weapon_1"):
 		weapon_manager.request_switch_slot(1)
@@ -106,6 +124,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		perspective_changed.emit(_is_fps)
 
 func _physics_process(delta: float) -> void:
+	# La protección de aparición es temporal y corre siempre, también dentro
+	# del vehículo (el parche P0 la colocaba tras el return de _in_vehicle y
+	# el contador se congelaba al conducir).
+	if _spawn_protection_left > 0.0:
+		_spawn_protection_left = maxf(_spawn_protection_left - delta, 0.0)
+		spawn_protection_changed.emit(_spawn_protection_left)
 	if _in_vehicle:
 		return
 	if global_position.y < FALL_LIMIT:
@@ -115,6 +139,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
+		_jumping = true
+		if _rig != null:
+			_rig.play_jump()
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 	var target_speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
@@ -127,24 +154,27 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, DECEL * delta)
 		velocity.z = move_toward(velocity.z, 0.0, DECEL * delta)
 	move_and_slide()
+	if _jumping and is_on_floor() and velocity.y <= 0.0:
+		_jumping = false
+		if _rig != null:
+			_rig.play_land()
 	_ads = Input.is_action_pressed("aim") and not weapon_manager.is_unarmed()
 	camera.fov = lerpf(camera.fov, ADS_FOV if _ads else HIP_FOV, clampf(10.0 * delta, 0.0, 1.0))
 	if Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if not weapon_manager.is_unarmed():
-			var from := camera.global_position
-			var dir := -camera.global_transform.basis.z
-			var result: Dictionary = weapon_manager.request_fire(from, dir, 0.55 if _ads else 1.0)
-			if result.get("ok", false) and weapon_manager.get_current() != null:
-				# Retroceso hacia ARRIBA (positivo en rotation.x = mirar arriba).
-				_recoil_offset += deg_to_rad(weapon_manager.get_current().recoil_deg) * (0.55 if _ads else 1.0)
+		_handle_shoot()
 	_recoil_offset = move_toward(_recoil_offset, 0.0, delta * 6.0)
 	camera_pivot.rotation.x = _pitch + _recoil_offset
+	if _rig != null:
+		_rig.set_aiming(_ads and not weapon_manager.is_unarmed())
+		_rig.set_locomotion(velocity, Input.is_action_pressed("sprint"))
 	_refresh_target()
 	_update_tps_camera(delta)
 
 func _apply_perspective() -> void:
 	if mesh:
 		mesh.visible = not _is_fps
+	if weapon_manager != null:
+		weapon_manager.set_viewmodel_visible(_is_fps)
 	if _is_fps:
 		camera_pivot.position = Vector3(0, 1.5, 0)
 		camera.position = Vector3.ZERO
@@ -178,6 +208,19 @@ func _build_detector() -> void:
 	add_child(_detector)
 	_detector.area_entered.connect(func(_a: Area3D) -> void: _refresh_target())
 	_detector.area_exited.connect(func(_a: Area3D) -> void: _refresh_target())
+
+func _handle_shoot() -> void:
+	if weapon_manager.is_unarmed():
+		return
+	var from := camera.global_position
+	var dir := -camera.global_transform.basis.z
+	var result: Dictionary = weapon_manager.request_fire(from, dir, 0.55 if _ads else 1.0)
+	if result.get("ok", false) and weapon_manager.get_current() != null:
+		# Retroceso hacia ARRIBA (positivo en rotation.x = mirar arriba).
+		_recoil_offset += deg_to_rad(weapon_manager.get_current().recoil_deg) * (0.55 if _ads else 1.0)
+		if _rig != null:
+			_rig.play_shoot()
+
 
 func _refresh_target() -> void:
 	_pickup_target = null
@@ -232,6 +275,16 @@ func _on_death(source: Node = null) -> void:
 	died_for_match.emit(source)
 	_respawn(source)
 
+func is_spawn_protected() -> bool:
+	return _spawn_protection_left > 0.0
+
+func get_spawn_protection_remaining() -> float:
+	return _spawn_protection_left
+
+func grant_spawn_protection(seconds: float = SPAWN_PROTECTION_SECONDS) -> void:
+	_spawn_protection_left = maxf(seconds, 0.0)
+	spawn_protection_changed.emit(_spawn_protection_left)
+
 func _respawn(_source: Node) -> void:
 	var mm := get_tree().get_first_node_in_group("match_manager")
 	var pos := SPAWN_POSITION
@@ -239,7 +292,11 @@ func _respawn(_source: Node) -> void:
 		pos = mm.get_player_spawn()
 	global_position = pos
 	velocity = Vector3.ZERO
+	_jumping = false
 	health.reset_to_full()
+	if _rig != null:
+		_rig.reset_state()
+	grant_spawn_protection()
 	if _in_vehicle:
 		_exit_vehicle()
 

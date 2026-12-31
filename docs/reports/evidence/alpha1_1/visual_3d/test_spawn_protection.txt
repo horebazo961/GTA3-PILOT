@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[DistrictGenerator] Generated 5x5 blocks (seed=42)
+[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+[ALPHA] Bootstrap OK — NPC, vehículo y Deathmatch activos
+PASS initial_spawn_protected
+PASS initial_spawn_on_street
+PASS hud_indicator_visible_at_start
+PASS damage_blocked_during_initial_protection
+PASS npc_cannot_see_protected_player
+PASS npc_in_attack_resets_to_patrol_while_protected
+PASS npc_does_not_fire_while_protected
+PASS protection_expires_with_physics_time
+PASS hud_indicator_hidden_after_expiry
+PASS damage_allowed_after_protection
+PASS npc_sees_and_attacks_after_protection
+PASS death_then_respawn_grants_protection
+PASS respawn_grants_protection
+PASS respawn_candidates_on_street
+PASS respawn_avoids_living_npcs
+PASS respawn_avoids_vehicle
+
+RESULTADO: 16/16
+TODAS LAS PRUEBAS OK

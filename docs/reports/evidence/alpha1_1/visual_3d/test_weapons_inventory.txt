@@ -1,0 +1,49 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[DistrictGenerator] Generated 5x5 blocks (seed=42)
+[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+[ALPHA] Bootstrap OK — NPC, vehículo y Deathmatch activos
+PASS  T01_jugador_desarmado
+PASS  T02_armas_en_distrito
+PASS  T12_posiciones_validas
+PASS  T03a_pickup_pistola_existe
+PASS  T03b_recoger_pistola
+PASS  T04_inventario_con_pistola
+PASS  T05a_autoequipa_primera
+PASS  T05b_desequipar
+PASS  T05c_equipar
+PASS  T06a_recoger_rifle
+PASS  T06b_cambio_a_rifle
+PASS  T06c_cambio_rapido_slot1
+PASS  T06d_cambio_rapido_slot2
+PASS  T07a_disparo_consume_municion
+PASS  T07b_cadencia_bloquea_disparo
+PASS  T08a_recarga_sin_reserva_falla
+PASS  T08b_pickup_municion_existe
+PASS  T08c_recoger_municion
+PASS  T08d_cargador_vacio_tras_disparar
+PASS  T08e_disparo_en_vacio_bloqueado
+PASS  T08f_recarga_inicia
+PASS  T08g_recarga_completa
+PASS  T09a_daño_al_jugador
+PASS  T09b_daño_via_colisionador
+PASS  T10a_recoger_botiquines
+PASS  T10b_botiquin_curra
+PASS  T10c_no_usar_con_salud_llena
+PASS  T10d_usar_tras_dano
+PASS  T11a_pickup_ya_recogido_falla
+PASS  T11b_arma_ya_poseida_falla
+PASS  T11c_recoger_escopeta
+PASS  T11d_reaparece_tras_respawn
+PASS  T11e_no_duplica_tras_respawn
+PASS  T13a_distrito_generado
+PASS  T13b_jugador_en_suelo
+PASS  T13c_movimiento_funciona
+PASS  T13d_sin_caida_al_infinito
+PASS  T14a_E_abre_inventario
+PASS  T14b_E_cierra_inventario
+PASS  T14c_inventario_datos_reales
+PASS  T15_api_request_completa
+
+RESULTADO: 41/41 pruebas correctas
+TODAS LAS PRUEBAS OK
