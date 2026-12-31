@@ -201,7 +201,34 @@ Toda esta lógica queda cubierta por las 32 comprobaciones de
 cifras actualizadas de pickups/armas en `test_weapons_inventory.gd` y
 `test_alpha_gameplay.gd` (16 pickups y 6 armas).
 
-## 7. Última verificación local registrada (2026-12-30)
+## 7. Verificaciones locales registradas
+
+### 2026-12-31 — Gameplay Upgrade 0.2 (rama `feat/gameplay-upgrade-0.2`, merge `4975358`)
+
+- **Código base:** rama `feat/gameplay-upgrade-0.2` con el commit de función
+  `801dc27` (15 archivos, +1344/−116) y el de evidencia `60ceb8f` (14
+  archivos), fusionados a `main` con merge `--no-ff` `4975358` sobre
+  `92da96e`.
+- **Auditoría estática local:** **34 `OK`, 0 `FAIL`, 0 `WARN`** con el árbol
+  versionado limpio (ver
+  `docs/reports/evidence/audit/audit_report.json`): 43 referencias `res://`
+  resueltas, 121 archivos de texto escaneados, 72 activos del manifiesto
+  íntegros y los 18 contratos de gameplay presentes.
+- **Importación headless:** `Godot --headless --import` correcto en 20,8 s.
+- **Pruebas:** **182/182** en **6 suites**, exit 0
+  (`docs/reports/evidence/audit/verify_report.json` y logs `.txt`):
+  `test_weapons_inventory` 41/41 (11,3 s), `test_alpha_gameplay` 40/40
+  (13,5 s), `test_spawn_protection` 16/16 (8,6 s), `test_characters_rig`
+  31/31 (6,4 s), `test_audio_phase21` 22/22 (3,7 s) y
+  `test_gameplay_upgrade` 32/32 (13,7 s). La suite nueva no emite ningún
+  diagnóstico; el único mensaje conocido sigue siendo el
+  `ERROR: Parameter "material" is null.` de `test_alpha_gameplay`.
+- **CI (GitHub Actions):** workflow «CI - Auditoria y pruebas» ejecutado con
+  éxito en `main` para el push del merge `4975358` (run #5,
+  <https://github.com/horebazo961/GTA3-PILOT/actions/runs/52916192471>):
+  job de auditoría y job de pruebas Godot headless en Linux, ambos `success`.
+
+### 2026-12-30 — Visual Realism Upgrade 0.1 (`main`, merge `496eafc`)
 
 - **Código base:** `main`, merge `496eafc` de
   `feat/visual-realism-upgrade-0.1` (visuales `c0aed03`, informe `63b556f`,
