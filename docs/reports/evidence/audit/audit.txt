@@ -1,5 +1,5 @@
 AUDITORIA GTA3-PILOT
-Commit: 6db43e100d9ed0481cfafa2e187c0973d2f1e8e5 (main)
+Commit: 428daf3a5ea70c62e27d8f3e6006c680c659a491 (main)
 [PASS] git.repo: repositorio Git valido
 [PASS] git.no_build_artifacts: sin dist/, build/, .godot/ ni binarios de build versionados
 [PASS] git.no_env_files: sin archivos .env versionados
