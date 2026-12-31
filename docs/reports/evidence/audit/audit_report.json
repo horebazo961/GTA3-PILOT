@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "tools/audit.py",
-  "timestamp_utc": "2026-12-31T03:40:38Z",
+  "timestamp_utc": "2026-12-31T06:23:04Z",
   "manifest_ok": true,
   "checks": [
     {
@@ -62,7 +62,7 @@
     {
       "id": "project.res_references",
       "status": "PASS",
-      "detail": "41 referencias res:// resueltas en scripts y escenas"
+      "detail": "43 referencias res:// resueltas en scripts y escenas"
     },
     {
       "id": "gameplay.player_characterbody",
@@ -157,7 +157,7 @@
     {
       "id": "tests.inventory",
       "status": "PASS",
-      "detail": "5 suites headless esperadas presentes"
+      "detail": "6 suites headless esperadas presentes"
     },
     {
       "id": "python.syntax",
@@ -167,7 +167,7 @@
     {
       "id": "secrets.scan",
       "status": "PASS",
-      "detail": "120 archivos de texto versionados sin patrones de secretos"
+      "detail": "121 archivos de texto versionados sin patrones de secretos"
     },
     {
       "id": "audit.files",
@@ -176,8 +176,8 @@
     }
   ],
   "repo": {
-    "head": "428daf3a5ea70c62e27d8f3e6006c680c659a491",
-    "branch": "main"
+    "head": "801dc273501a01ae26fd45da141168cd82d307c4",
+    "branch": "feat/gameplay-upgrade-0.2"
   },
   "summary": {
     "PASS": 34,
