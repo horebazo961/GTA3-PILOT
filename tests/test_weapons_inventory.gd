@@ -71,7 +71,7 @@ func _run() -> void:
 			PickupInteraction.Kind.MEDICAL:
 				medical_n += 1
 	_ok("T02_armas_en_distrito",
-		weapons_n == 3 and ammo_n == 6 and medical_n == 4 and pickups.size() == 13,
+		weapons_n == 6 and ammo_n == 6 and medical_n == 4 and pickups.size() == 16,
 		"armas=%d ammo=%d med=%d total=%d" % [weapons_n, ammo_n, medical_n, pickups.size()])
 
 	# ── 12. Ningún objeto fuera de posiciones válidas ────────────────────

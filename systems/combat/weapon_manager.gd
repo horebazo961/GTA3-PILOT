@@ -55,6 +55,23 @@ func set_viewmodel_visible(show_model: bool) -> void:
 		_weapon_node.set_viewmodel_visible(show_model)
 
 
+func set_aiming(aiming: bool) -> void:
+	if _weapon_node != null:
+		_weapon_node.set_aiming(aiming)
+
+
+## Dispersión efectiva actual (grados). aim_factor lo calcula el jugador
+## según ADS, velocidad y si está en el aire.
+func get_effective_spread(aim_factor: float = 1.0) -> float:
+	if _weapon_node == null:
+		return 0.0
+	return _weapon_node.get_effective_spread(aim_factor)
+
+
+func get_weapon_node() -> WeaponBase:
+	return _weapon_node
+
+
 func get_current() -> WeaponData:
 	if current_index < 0 or current_index >= owned.size():
 		return null
@@ -170,6 +187,7 @@ func request_equip_weapon(weapon_id: String) -> bool:
 	current_index = idx
 	var wd := owned[idx]
 	_weapon_node.equip(wd, int(magazines.get(wd.weapon_id, wd.magazine_size)))
+	_play_sfx("equip")
 	weapon_changed.emit(wd)
 	_emit_ammo()
 	return true
@@ -181,6 +199,7 @@ func request_unequip_weapon() -> bool:
 	magazines[_weapon_node.data.weapon_id] = _weapon_node.magazine
 	var was_reloading := _weapon_node.is_reloading()
 	_weapon_node.unequip()
+	_weapon_node.set_aiming(false)
 	current_index = -1
 	if was_reloading:
 		reload_changed.emit(false)
@@ -205,6 +224,11 @@ func request_reload() -> bool:
 	if is_unarmed():
 		return false
 	return _weapon_node.start_reload()
+
+
+## Contexto de apuntado para el HUD (0 = cadera, 1 = ADS).
+func is_aiming() -> bool:
+	return _weapon_node != null and _weapon_node.is_aiming()
 
 
 func request_use_item(item_id: String) -> bool:

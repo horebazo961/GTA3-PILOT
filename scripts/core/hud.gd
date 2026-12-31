@@ -16,6 +16,7 @@ var _match_label: Label
 var _match_end_label: Label
 var _protection_label: Label
 var _mm_bound: bool = false
+var _aiming_shown: bool = false
 
 func _ready() -> void:
 	_build_combat_ui()
@@ -36,7 +37,7 @@ func _process(_delta: float) -> void:
 			mm.match_ended.connect(_on_match_ended)
 	# El marcador va en su propia línea (_match_label): antes se duplicaba aquí
 	# y se superponía con la etiqueta centrada de arriba.
-	label.text = "GTA3-PILOT  |  pos (%.1f, %.1f, %.1f)  |  V FPS/TPS  |  E vehiculo/inv" % [
+	label.text = "GTA3-PILOT  |  pos (%.1f, %.1f, %.1f)  |  V FPS/TPS  |  E vehiculo/inv  |  1-6 armas" % [
 		pos.x, pos.y, pos.z]
 	if _match_label != null and mm != null and mm.has_method("get_status_text"):
 		_match_label.text = str(mm.get_status_text())
@@ -45,6 +46,11 @@ func _process(_delta: float) -> void:
 		_protection_label.visible = remaining > 0.0
 		if remaining > 0.0:
 			_protection_label.text = "PROTECCION DE RESPAWN  %.1f s" % remaining
+	if _manager != null:
+		var aim_now := _manager.is_aiming()
+		if aim_now != _aiming_shown:
+			_aiming_shown = aim_now
+			_update_weapon_text()
 	if _player == null:
 		_bind_player(player)
 
@@ -80,8 +86,12 @@ func _update_weapon_text() -> void:
 	if wd == null:
 		_wpn_label.text = "Desarmado"
 	else:
-		_wpn_label.text = "%s   |   cargador %d   |   reserva %d" % [
-			wd.display_name, _manager.get_magazine(), _manager.get_reserve()]
+		var modo := "AUTO" if wd.automatic else "SEMI"
+		var shot_damage := int(round(wd.damage * maxi(wd.pellets, 1)))
+		_wpn_label.text = "%s  [%s · %d daño]%s   |   cargador %d   |   reserva %d" % [
+			wd.display_name, modo, shot_damage,
+			"  [ADS]" if _manager.is_aiming() else "",
+			_manager.get_magazine(), _manager.get_reserve()]
 
 func _on_reload_changed(reloading: bool) -> void:
 	_reload_label.visible = reloading

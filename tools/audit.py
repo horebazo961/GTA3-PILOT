@@ -123,6 +123,7 @@ EXPECTED_TEST_SUITES = [
     "tests/test_spawn_protection.gd",
     "tests/test_characters_rig.gd",
     "tests/test_audio_phase21.gd",
+    "tests/test_gameplay_upgrade.gd",
 ]
 
 # Contratos estaticos minimos de los sistemas jugables. Los cambios de logica
