@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "tool": "tools/verify.py",
-  "timestamp_utc": "2026-12-31T03:29:27Z",
+  "timestamp_utc": "2026-12-31T03:35:07Z",
   "git": {
-    "head": "e7f8e9e70da2d1dc921c03eebb27c3dcd784bbbd",
-    "branch": "feat/visual-realism-upgrade-0.1",
+    "head": "6db43e100d9ed0481cfafa2e187c0973d2f1e8e5",
+    "branch": "main",
     "status_tracked": ""
   },
   "godot": {
@@ -17,14 +17,14 @@
     "audit": {
       "ok": true,
       "returncode": 0,
-      "duration_s": 4.95,
+      "duration_s": 1.97,
       "log": "audit.txt"
     },
     "import": {
       "ok": true,
       "returncode": 0,
       "timed_out": false,
-      "duration_s": 36.4,
+      "duration_s": 140.28,
       "log": "import.txt",
       "stderr_log": "import.stderr.txt",
       "engine_diagnostics": []
@@ -38,7 +38,7 @@
         "fails": 0,
         "returncode": 0,
         "timed_out": false,
-        "duration_s": 20.36,
+        "duration_s": 12.22,
         "ok": true,
         "log": "test_weapons_inventory.txt",
         "stderr_log": "test_weapons_inventory.stderr.txt",
@@ -52,7 +52,7 @@
         "fails": 0,
         "returncode": 0,
         "timed_out": false,
-        "duration_s": 14.35,
+        "duration_s": 17.13,
         "ok": true,
         "log": "test_alpha_gameplay.txt",
         "stderr_log": "test_alpha_gameplay.stderr.txt",
@@ -69,11 +69,13 @@
         "fails": 0,
         "returncode": 0,
         "timed_out": false,
-        "duration_s": 8.39,
+        "duration_s": 5.22,
         "ok": true,
         "log": "test_spawn_protection.txt",
         "stderr_log": "test_spawn_protection.stderr.txt",
-        "engine_diagnostics": []
+        "engine_diagnostics": [
+          "WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+        ]
       },
       {
         "script": "tests/test_characters_rig.gd",
@@ -83,12 +85,12 @@
         "fails": 0,
         "returncode": 0,
         "timed_out": false,
-        "duration_s": 4.89,
+        "duration_s": 10.65,
         "ok": true,
         "log": "test_characters_rig.txt",
         "stderr_log": "test_characters_rig.stderr.txt",
         "engine_diagnostics": [
-          "WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+          "WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
         ]
       },
       {
@@ -99,7 +101,7 @@
         "fails": 0,
         "returncode": 0,
         "timed_out": false,
-        "duration_s": 13.25,
+        "duration_s": 3.03,
         "ok": true,
         "log": "test_audio_phase21.txt",
         "stderr_log": "test_audio_phase21.stderr.txt",

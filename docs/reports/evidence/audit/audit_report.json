@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "tools/audit.py",
-  "timestamp_utc": "2026-12-31T03:29:32Z",
+  "timestamp_utc": "2026-12-31T03:35:09Z",
   "manifest_ok": true,
   "checks": [
     {
@@ -167,7 +167,7 @@
     {
       "id": "secrets.scan",
       "status": "PASS",
-      "detail": "104 archivos de texto versionados sin patrones de secretos"
+      "detail": "120 archivos de texto versionados sin patrones de secretos"
     },
     {
       "id": "audit.files",
@@ -176,8 +176,8 @@
     }
   ],
   "repo": {
-    "head": "e7f8e9e70da2d1dc921c03eebb27c3dcd784bbbd",
-    "branch": "feat/visual-realism-upgrade-0.1"
+    "head": "6db43e100d9ed0481cfafa2e187c0973d2f1e8e5",
+    "branch": "main"
   },
   "summary": {
     "PASS": 34,

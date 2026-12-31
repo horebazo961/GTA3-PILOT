@@ -1,5 +1,5 @@
 AUDITORIA GTA3-PILOT
-Commit: e7f8e9e70da2d1dc921c03eebb27c3dcd784bbbd (feat/visual-realism-upgrade-0.1)
+Commit: 6db43e100d9ed0481cfafa2e187c0973d2f1e8e5 (main)
 [PASS] git.repo: repositorio Git valido
 [PASS] git.no_build_artifacts: sin dist/, build/, .godot/ ni binarios de build versionados
 [PASS] git.no_env_files: sin archivos .env versionados
@@ -32,7 +32,7 @@ Commit: e7f8e9e70da2d1dc921c03eebb27c3dcd784bbbd (feat/visual-realism-upgrade-0.
 [PASS] gameplay.bootstrap_match: scripts/core/game_bootstrap.gd cumple el contrato
 [PASS] tests.inventory: 5 suites headless esperadas presentes
 [PASS] python.syntax: 6 scripts Python compilan sin errores
-[PASS] secrets.scan: 104 archivos de texto versionados sin patrones de secretos
+[PASS] secrets.scan: 120 archivos de texto versionados sin patrones de secretos
 [PASS] audit.files: 5 archivos de auditoria/CI presentes
 RESULTADO: 34 OK, 0 FALLOS, 0 AVISOS
 Informe JSON: C:\Users\DELL\OneDrive\Escritorio\H\...1_Actualizacion\Dias\22-23-24_12_26\GTA3-PILOT\GTA3-PILOT\docs\reports\evidence\audit\audit_report.json
