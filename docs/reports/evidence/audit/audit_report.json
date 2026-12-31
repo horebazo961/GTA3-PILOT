@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "tool": "tools/audit.py",
+  "timestamp_utc": "2026-12-31T03:29:32Z",
+  "manifest_ok": true,
+  "checks": [
+    {
+      "id": "git.repo",
+      "status": "PASS",
+      "detail": "repositorio Git valido"
+    },
+    {
+      "id": "git.no_build_artifacts",
+      "status": "PASS",
+      "detail": "sin dist/, build/, .godot/ ni binarios de build versionados"
+    },
+    {
+      "id": "git.no_env_files",
+      "status": "PASS",
+      "detail": "sin archivos .env versionados"
+    },
+    {
+      "id": "git.clean_tracked",
+      "status": "PASS",
+      "detail": "arbol de archivos versionados limpio"
+    },
+    {
+      "id": "assets.untracked",
+      "status": "PASS",
+      "detail": "sin activos sin versionar bajo assets/"
+    },
+    {
+      "id": "assets.size_limit",
+      "status": "PASS",
+      "detail": "72 archivos versionados bajo assets/, ninguno supera 20 MiB"
+    },
+    {
+      "id": "assets.manifest_integrity",
+      "status": "PASS",
+      "detail": "72 archivos de assets/ verificados por SHA-256 y tamano"
+    },
+    {
+      "id": "assets.original_names",
+      "status": "PASS",
+      "detail": "ningun activo versionado contiene marcas o nombres de terceros prohibidos"
+    },
+    {
+      "id": "licenses.files",
+      "status": "PASS",
+      "detail": "6 archivos de licencia/atribucion presentes"
+    },
+    {
+      "id": "licenses.visual_glb_inventory",
+      "status": "PASS",
+      "detail": "14 GLB de assets/visual/ documentados en LICENSES.md"
+    },
+    {
+      "id": "project.config",
+      "status": "PASS",
+      "detail": "main_scene=res://scenes/main.tscn, render Forward Plus"
+    },
+    {
+      "id": "project.res_references",
+      "status": "PASS",
+      "detail": "41 referencias res:// resueltas en scripts y escenas"
+    },
+    {
+      "id": "gameplay.player_characterbody",
+      "status": "PASS",
+      "detail": "scripts/player/player_controller.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.player_scene_node",
+      "status": "PASS",
+      "detail": "scenes/main.tscn cumple el contrato"
+    },
+    {
+      "id": "gameplay.player_collision_shape",
+      "status": "PASS",
+      "detail": "scenes/main.tscn cumple el contrato"
+    },
+    {
+      "id": "gameplay.weapon_manager_node",
+      "status": "PASS",
+      "detail": "scenes/main.tscn cumple el contrato"
+    },
+    {
+      "id": "gameplay.health_component_node",
+      "status": "PASS",
+      "detail": "scenes/main.tscn cumple el contrato"
+    },
+    {
+      "id": "gameplay.health_component_class",
+      "status": "PASS",
+      "detail": "systems/combat/health_component.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.weapon_manager_class",
+      "status": "PASS",
+      "detail": "systems/combat/weapon_manager.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.damage_system_class",
+      "status": "PASS",
+      "detail": "systems/combat/damage_system.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.match_manager_class",
+      "status": "PASS",
+      "detail": "systems/match/match_manager.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.npc_controller_class",
+      "status": "PASS",
+      "detail": "systems/npc/npc_controller.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.npc_characterbody",
+      "status": "PASS",
+      "detail": "systems/npc/npc_controller.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.vehicle_rigidbody",
+      "status": "PASS",
+      "detail": "systems/vehicle/military_vehicle.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.pickup_area",
+      "status": "PASS",
+      "detail": "systems/combat/pickup_interaction.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.character_rig_class",
+      "status": "PASS",
+      "detail": "systems/characters/character_rig.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.visual_assets_class",
+      "status": "PASS",
+      "detail": "systems/visuals/visual_assets.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.bootstrap_npc",
+      "status": "PASS",
+      "detail": "scripts/core/game_bootstrap.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.bootstrap_vehicle",
+      "status": "PASS",
+      "detail": "scripts/core/game_bootstrap.gd cumple el contrato"
+    },
+    {
+      "id": "gameplay.bootstrap_match",
+      "status": "PASS",
+      "detail": "scripts/core/game_bootstrap.gd cumple el contrato"
+    },
+    {
+      "id": "tests.inventory",
+      "status": "PASS",
+      "detail": "5 suites headless esperadas presentes"
+    },
+    {
+      "id": "python.syntax",
+      "status": "PASS",
+      "detail": "6 scripts Python compilan sin errores"
+    },
+    {
+      "id": "secrets.scan",
+      "status": "PASS",
+      "detail": "104 archivos de texto versionados sin patrones de secretos"
+    },
+    {
+      "id": "audit.files",
+      "status": "PASS",
+      "detail": "5 archivos de auditoria/CI presentes"
+    }
+  ],
+  "repo": {
+    "head": "e7f8e9e70da2d1dc921c03eebb27c3dcd784bbbd",
+    "branch": "feat/visual-realism-upgrade-0.1"
+  },
+  "summary": {
+    "PASS": 34,
+    "FAIL": 0,
+    "WARN": 0,
+    "INFO": 0
+  },
+  "ok": true
+}

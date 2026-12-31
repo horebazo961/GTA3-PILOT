@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[DistrictGenerator] Generated 5x5 blocks (seed=42)
+[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+[ALPHA] Bootstrap OK — NPC, vehículo y Deathmatch activos
+PASS  T01_bootstrap_conecta_npc_vehiculo_match
+PASS  T02_match_iniciado_en_playing
+PASS  T03_npc_6_vivos
+PASS  T04_npc_spawn_en_calles_transitables
+PASS  T05_shoot_mask_incluye_capa_npc
+PASS  T06_damage_system_encuentra_health_npc
+PASS  T07_equipar_pistola_para_prueba
+PASS  T08_disparo_impacta_npc
+PASS  T09_danio_reduce_salud_npc
+PASS  T10_cadencia_impide_segundo_disparo_inmediato
+PASS  T11_npc_muere_al_llegar_a_cero
+PASS  T12_matchmanager_registra_eliminacion
+PASS  T13_npc_respawn_tras_muerte
+PASS  T14_hud_marcador_activo
+PASS  T15_fin_partida_por_puntuacion
+PASS  T16_hud_pantalla_final_visible
+PASS  T17_reinicio_partida
+PASS  T18_fin_partida_por_tiempo
+PASS  T19_vehiculo_sobre_calle_sin_solapar_edificio
+PASS  T20_entrada_al_vehiculo
+PASS  T21_camara_vehiculo_activa
+PASS  T22_conduccion_avanza
+PASS  T23_volante_gira
+PASS  T24_colision_con_edificio_no_atraviesa
+PASS  T25_salida_vehiculo_restaura_jugador_y_camara
+PASS  T26_muerte_jugador_marcador_y_respawn
+PASS  T27_respawn_posicion_valida
+PASS  T27b_spawns_siempre_sobre_calle_y_suelo
+PASS  T28_respawn_tras_caida
+PASS  T29_audio_buses_existen
+PASS  T30_audio_pools_funcionan
+PASS  T31_pickups_conservados
+PASS  T32_curacion_con_botiquin
+PASS  T33_ruta_por_calles_valida
+PASS  T34_npc_rodea_manzana_sin_bloquearse
+PASS  T35_sin_sistemas_duplicados
+PASS  T36_recogida_F_objeto_medico_via_detector
+PASS  T37_recogida_F_municion_via_detector
+PASS  T38_clear_line_esfera_detecta_bordillo_y_edificio
+PASS  T39_track_stuck_por_desplazamiento
+
+RESULTADO: 40/40 pruebas correctas
+TODAS LAS PRUEBAS OK

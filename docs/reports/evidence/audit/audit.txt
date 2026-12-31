@@ -1,0 +1,38 @@
+AUDITORIA GTA3-PILOT
+Commit: e7f8e9e70da2d1dc921c03eebb27c3dcd784bbbd (feat/visual-realism-upgrade-0.1)
+[PASS] git.repo: repositorio Git valido
+[PASS] git.no_build_artifacts: sin dist/, build/, .godot/ ni binarios de build versionados
+[PASS] git.no_env_files: sin archivos .env versionados
+[PASS] git.clean_tracked: arbol de archivos versionados limpio
+[PASS] assets.untracked: sin activos sin versionar bajo assets/
+[PASS] assets.size_limit: 72 archivos versionados bajo assets/, ninguno supera 20 MiB
+[PASS] assets.manifest_integrity: 72 archivos de assets/ verificados por SHA-256 y tamano
+[PASS] assets.original_names: ningun activo versionado contiene marcas o nombres de terceros prohibidos
+[PASS] licenses.files: 6 archivos de licencia/atribucion presentes
+[PASS] licenses.visual_glb_inventory: 14 GLB de assets/visual/ documentados en LICENSES.md
+[PASS] project.config: main_scene=res://scenes/main.tscn, render Forward Plus
+[PASS] project.res_references: 41 referencias res:// resueltas en scripts y escenas
+[PASS] gameplay.player_characterbody: scripts/player/player_controller.gd cumple el contrato
+[PASS] gameplay.player_scene_node: scenes/main.tscn cumple el contrato
+[PASS] gameplay.player_collision_shape: scenes/main.tscn cumple el contrato
+[PASS] gameplay.weapon_manager_node: scenes/main.tscn cumple el contrato
+[PASS] gameplay.health_component_node: scenes/main.tscn cumple el contrato
+[PASS] gameplay.health_component_class: systems/combat/health_component.gd cumple el contrato
+[PASS] gameplay.weapon_manager_class: systems/combat/weapon_manager.gd cumple el contrato
+[PASS] gameplay.damage_system_class: systems/combat/damage_system.gd cumple el contrato
+[PASS] gameplay.match_manager_class: systems/match/match_manager.gd cumple el contrato
+[PASS] gameplay.npc_controller_class: systems/npc/npc_controller.gd cumple el contrato
+[PASS] gameplay.npc_characterbody: systems/npc/npc_controller.gd cumple el contrato
+[PASS] gameplay.vehicle_rigidbody: systems/vehicle/military_vehicle.gd cumple el contrato
+[PASS] gameplay.pickup_area: systems/combat/pickup_interaction.gd cumple el contrato
+[PASS] gameplay.character_rig_class: systems/characters/character_rig.gd cumple el contrato
+[PASS] gameplay.visual_assets_class: systems/visuals/visual_assets.gd cumple el contrato
+[PASS] gameplay.bootstrap_npc: scripts/core/game_bootstrap.gd cumple el contrato
+[PASS] gameplay.bootstrap_vehicle: scripts/core/game_bootstrap.gd cumple el contrato
+[PASS] gameplay.bootstrap_match: scripts/core/game_bootstrap.gd cumple el contrato
+[PASS] tests.inventory: 5 suites headless esperadas presentes
+[PASS] python.syntax: 6 scripts Python compilan sin errores
+[PASS] secrets.scan: 104 archivos de texto versionados sin patrones de secretos
+[PASS] audit.files: 5 archivos de auditoria/CI presentes
+RESULTADO: 34 OK, 0 FALLOS, 0 AVISOS
+Informe JSON: C:\Users\DELL\OneDrive\Escritorio\H\...1_Actualizacion\Dias\22-23-24_12_26\GTA3-PILOT\GTA3-PILOT\docs\reports\evidence\audit\audit_report.json
