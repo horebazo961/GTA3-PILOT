@@ -64,7 +64,11 @@ func get_display_name() -> String:
 	match kind:
 		Kind.WEAPON:
 			var wd := WeaponData.by_id(str(payload.get("weapon_id", "")))
-			return wd.display_name if wd != null else "Arma"
+			if wd == null:
+				return "Arma"
+			return "%s  [%d daño · %s]" % [
+				wd.display_name, int(round(wd.damage * wd.pellets)),
+				"auto" if wd.automatic else "semi"]
 		Kind.AMMO:
 			return "%s x%d" % [str(payload.get("ammo_type", "?")), int(payload.get("amount", 0))]
 		Kind.MEDICAL, Kind.CONSUMABLE, Kind.SPECIAL:
@@ -120,9 +124,13 @@ func _build_visual() -> Node3D:
 	match kind:
 		Kind.WEAPON:
 			var wid := str(payload.get("weapon_id", ""))
-			var path := str(VisualAssets.WEAPON_MODEL_PATHS.get(wid, ""))
+			var wd := WeaponData.by_id(wid)
+			var visual_key := wd.visual_id() if wd != null else wid
+			var path := str(VisualAssets.WEAPON_MODEL_PATHS.get(visual_key, ""))
 			var target_len := 1.0
-			if wid == "pistol":
+			if wd != null and wd.category == WeaponData.Category.PISTOL:
+				target_len = 0.62
+			elif visual_key == "pistol":
 				target_len = 0.62
 			var model := VisualAssets.make_centered_model_of_length(path, target_len, Vector3(0.0, 0.0, 16.0))
 			VisualAssets.apply_weapon_finish(model)

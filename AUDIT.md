@@ -18,7 +18,7 @@ auditar solo el código y los activos no hace falta Godot).
 python tools/audit.py
 python tools/audit.py --json docs/reports/evidence/audit/audit_report.json
 
-# Verificación completa (auditoría + import + 5 suites headless):
+# Verificación completa (auditoría + import + 6 suites headless):
 python tools/verify.py --godot /ruta/a/Godot_v4.8-stable_console.exe \
   --out-dir docs/reports/evidence/audit
 
@@ -28,7 +28,7 @@ python tools/audit.py --update-manifest
 
 `tools/audit.py` termina con código 0 solo si no hay ningún `FAIL`.
 `tools/verify.py` termina con código 0 solo si la auditoría pasa, la importación
-headless termina con código 0 y las cinco suites dan el número exacto de
+headless termina con código 0 y las seis suites dan el número exacto de
 comprobaciones esperado sin ningún `FAIL`.
 
 ## 2. Qué comprueba `tools/audit.py`
@@ -46,9 +46,9 @@ comprobaciones esperado sin ningún `FAIL`.
 | `licenses.files` | Existen `LICENSE` (MIT), `assets/visual/LICENSES.md`, `docs/resources_licenses.md` y las licencias de Quaternius. |
 | `licenses.visual_glb_inventory` | Los 14 `.glb` de `assets/visual/` aparecen documentados en `assets/visual/LICENSES.md`. |
 | `project.config` | `project.godot` usa `res://scenes/main.tscn` como escena principal y Forward Plus. |
-| `project.res_references` | Todas las referencias `res://` de scripts y escenas existen en disco (41 en la línea base). |
+| `project.res_references` | Todas las referencias `res://` de scripts y escenas existen en disco (43 en la versión actual; 41 en la línea base 0.1). |
 | `gameplay.*` (18 contratos) | Siguen existiendo los nodos/clases protegidos: `Player` (`CharacterBody3D`), `Collision` (`CollisionShape3D`), `HealthComponent`, `WeaponManager`, `DamageSystem`, `MatchManager`, `NpcController` (`CharacterBody3D`), `MilitaryVehicle` (`RigidBody3D`), `PickupInteraction` (`Area3D`), `CharacterRig`, `VisualAssets` y el arranque de NPC/vehículo/match en `GameBootstrap`. |
-| `tests.inventory` | Están presentes las cinco suites headless esperadas. |
+| `tests.inventory` | Están presentes las seis suites headless esperadas. |
 | `python.syntax` | Todos los `.py` versionados compilan (sin generar `__pycache__`). |
 | `secrets.scan` | Ningún archivo de texto versionado contiene patrones de claves/tokens (`AKIA...`, `ghp_...`, claves privadas PEM, credenciales embebidas en URL de GitHub, etc.). |
 | `audit.files` | Existen `AUDIT.md`, el manifiesto, `tools/audit.py`, `tools/verify.py` y `.github/workflows/ci.yml`. |
@@ -62,7 +62,7 @@ de cada comprobación.
 2. Ejecuta `Godot --headless --path . --import` para regenerar `.import`,
    texturas extraídas de los `.glb` y la caché de clases (todo ignorado por
    Git; no se versiona).
-3. Ejecuta las cinco suites headless y exige **cifras exactas**:
+3. Ejecuta las seis suites headless y exige **cifras exactas**:
 
 | Suite | Comprobaciones esperadas | Cobertura |
 |---|---:|---|
@@ -71,7 +71,8 @@ de cada comprobación.
 | `tests/test_spawn_protection.gd` | 16 | Protección de aparición, bloqueo de daño, expiración, respawn lejos de NPC/vehículo |
 | `tests/test_characters_rig.gd` | 31 | Rigs 3D articulados, animaciones, reacciones de NPC |
 | `tests/test_audio_phase21.gd` | 22 | Buses, pools, síntesis y variantes de audio |
-| **Total** | **150** | |
+| `tests/test_gameplay_upgrade.gd` | 32 | Registro de 6 armas y perfiles, caída de daño, perdigones, bloom, equipado sin cooldown heredado, alineación del viewmodel/ADS sin arma fantasma, pestillo semi-auto vs automático, dispersión, movimiento (arranque, sprint, diagonal, frenada, ADS), salto con impulso y sin doble salto, y NPC (cono de visión, oído, memoria, búsqueda, alerta a aliados, reacción, strafe y repliegue al recargar) |
+| **Total** | **182** | |
 
 Cada suite se considera aprobada solo si su código de salida es 0, no hay
 timeout, el resumen impreso coincide exactamente con lo esperado y no hay
@@ -85,6 +86,11 @@ los conocidos de la línea base son:
   headless (`test_alpha_gameplay`, `test_spawn_protection`,
   `test_characters_rig` y `test_audio_phase21`); todas las suites terminan con
   exit 0 y el número exacto de comprobaciones correctas.
+- `test_gameplay_upgrade` (32/32) no emite ni `ERROR:` ni `WARNING:` en la
+  ejecución headless de referencia; los saltos sintéticos usan eventos
+  `KEY_SPACE` físicos y esperan de forma acotada al impulso, porque el evento
+  inyectado con `Input.parse_input_event` tarda un paso de física en ser
+  consumido por `_physics_process` del jugador.
 
 `--out-dir` guarda `audit_report.json`, `verify_report.json` y los `.txt` /
 `.stderr.txt` de importación y de cada suite (extensión `.txt` para que Git no
@@ -126,6 +132,12 @@ de `assets/visual/` (autor, pack, URL de origen y licencia) está en
 `assets/visual/LICENSES.md`; el inventario general, en
 `docs/resources_licenses.md`.
 
+La mejora de gameplay 0.2 **no añadió ni modificó archivos bajo `assets/`**:
+las tres armas nuevas (`smg`, `dmr`, `auto_shotgun`) reutilizan los GLB CC0
+existentes de rifle y escopeta mediante el campo `model_key`, y los efectos
+siguen siendo procedurales. Por eso el manifiesto y sus 72 entradas y hashes
+permanecen exactamente iguales.
+
 **Para añadir o cambiar un activo:**
 
 1. Verifica que su licencia sea compatible (CC0/MIT) y documenta autor, pack,
@@ -158,6 +170,36 @@ ejecución y la orientación inicial del jugador; no cambió colisiones, capas,
 detalle y las capturas están en
 `docs/reports/VISUAL_REALISM_UPGRADE_0_1.md` y
 `docs/reports/evidence/alpha1_1/visual_3d/`.
+
+La **Gameplay Upgrade 0.2** (rama `feat/gameplay-upgrade-0.2`) tampoco tocó
+colisiones, capas, escenas ni los nodos protegidos; amplió la lógica de
+`player_controller.gd`, `weapon_data.gd`, `weapon_base.gd`,
+`weapon_manager.gd`, `hud.gd`, `inventory_ui.gd`, `pickup_interaction.gd` y
+`npc_controller.gd`:
+
+- **Movimiento:** aceleración/frenada exponenciales independientes del
+  framerate, rampa de sprint, diagonal normalizada, ralentización en ADS,
+  coyote time y buffer de salto, y conservación parcial del impulso al aterrizar
+  fuerte. Se mantienen `CharacterBody3D`, `move_and_slide`, la capa de
+  colisión y el nodo `CollisionShape3D`.
+- **Armas:** registro ampliado de 3 a 6 armas (SMG, DMR y escopeta automática)
+  con `pellets`, caída de daño, `bloom`, radio de ruido y `model_key`; las
+  escopetas disparan varios perdigones con rayos independientes; el fuego
+  semi-auto exige soltar el gatillo y el automático repite mientras se mantiene.
+- **Viewmodel y cámara:** el cañón se alinea a `-Z` (yaw 90°), el ADS coloca la
+  boca cerca del eje de cámara, no quedan modelos fantasma al cambiar de arma y
+  el origen del disparo en TPS nace en los ojos del jugador hacia el punto
+  apuntado por la cámara.
+- **NPC:** cono de visión de 140° con conciencia cercana a 5 m, audición de
+  disparos según el radio de ruido del arma, memoria del último punto visto,
+  búsqueda con temporizador, alerta a aliados en 14 m, reacción antes del primer
+  disparo, strafe con gestión de distancia, repliegue durante la recarga y
+  error de puntería escalado con la distancia.
+
+Toda esta lógica queda cubierta por las 32 comprobaciones de
+`tests/test_gameplay_upgrade.gd` (W01-W14, M01-M08, N01-N10), además de las
+cifras actualizadas de pickups/armas en `test_weapons_inventory.gd` y
+`test_alpha_gameplay.gd` (16 pickups y 6 armas).
 
 ## 7. Última verificación local registrada (2026-12-30)
 
@@ -197,7 +239,7 @@ Lo que estos comandos **no** prueban:
 - Correctitud legal más allá de la procedencia declarada: el manifiesto
   demuestra integridad (SHA-256) y que la documentación de licencias existe,
   no sustituye una revisión legal de cada pack.
-- La lógica de juego más allá de lo que cubren las 150 comprobaciones y los
+- La lógica de juego más allá de lo que cubren las 182 comprobaciones y los
   contratos estáticos; cambios de balance o nuevas funciones requieren pruebas
   nuevas (y actualizar las cifras esperadas en `tools/verify.py` y este
   documento de forma deliberada).

@@ -1,0 +1,40 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[DistrictGenerator] Generated 5x5 blocks (seed=42)
+[WeaponSpawner] 16 pickups (seed=777, min_spacing=7.0)
+[ALPHA] Bootstrap OK — NPC, vehículo y Deathmatch activos
+PASS  W01_registro_seis_armas
+PASS  W02_armas_datos_y_modelo_reutilizado
+PASS  W03_pickups_incluyen_armas_nuevas
+PASS  W04_perfiles_distintos
+PASS  W05_caida_de_dano
+PASS  W06_recoger_y_cambiar_slots_1_a_6
+PASS  W07_equipar_resetea_cooldown_y_queda_lista
+PASS  W08_viewmodel_cannon_alineado_al_frente
+PASS  W09_cambiar_arma_sin_viewmodel_fantasma
+PASS  W10_ads_centra_boca_del_canon_y_vuelve_a_cadera
+PASS  W11_semi_auto_requiere_soltar_y_auto_repite
+PASS  W12_dispersion_ads_y_movimiento
+PASS  W13_bloom_sube_al_disparar_y_se_recupera
+PASS  W14_escopeta_dispara_perdigones_y_aplica_dano
+PASS  M01_arranque_rapido_y_progresivo
+PASS  M02_sprint_rampa_suave_hasta_8
+PASS  M03_diagonal_normalizada
+PASS  M04_frenada_progresiva_sin_tiron
+PASS  M05_ads_ralentiza_y_activa_apuntado
+PASS  M06_coyote_y_buffer_configurados
+PASS  M07_salto_impulso_y_aire
+PASS  M08_sin_doble_salto_en_aire
+PASS  N01_vision_cono_y_conciencia_cercana
+PASS  N02_oido_de_disparo_investiga_posicion
+PASS  N03_ruido_fuera_de_radio_no_alerta
+PASS  N04_disparo_del_jugador_alerta_npc_cercano
+PASS  N05_memoria_del_ultimo_punto_visto
+PASS  N06_busqueda_expira_y_vuelve_a_patrulla
+PASS  N07_alerta_a_aliados_cercanos
+PASS  N08_reaccion_antes_del_primer_disparo
+PASS  N09_combate_activo_dispara_y_hace_strafe
+PASS  N10_recarga_se_repliega_y_repone_cargador
+
+RESULTADO: 32/32 pruebas correctas
+TODAS LAS PRUEBAS OK

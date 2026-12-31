@@ -3,18 +3,32 @@ extends CharacterBody3D
 
 const WALK_SPEED := 4.8
 const SPRINT_SPEED := 8.0
-const ACCEL := 14.0
-const DECEL := 18.0
+## Respuesta de movimiento: aceleración/deceleración suaves pero con llegada
+## rápida al objetivo (antes 14/18 con un lerp por velocidad dejaba el sprint
+## flotante durante casi un segundo).
+const ACCEL := 22.0
+const DECEL := 26.0
+const AIR_ACCEL := 6.5
+const AIR_DECEL := 1.5
 const JUMP_VELOCITY := 4.4
+const COYOTE_TIME := 0.12
+const JUMP_BUFFER_TIME := 0.12
+const LANDING_HARD_SPEED := 7.0
+const LANDING_MOMENTUM := 0.86
 const MOUSE_SENSITIVITY := 0.0024
 const FALL_LIMIT := -50.0
 const SPAWN_POSITION := Vector3(3, 1.2, 3)
 const HIP_FOV := 75.0
 const ADS_FOV := 52.0
+const ADS_SPEED_FACTOR := 0.55
+const ADS_SPREAD_FACTOR := 0.42
+const MOVE_SPREAD_MAX := 1.45
+const AIR_SPREAD_FACTOR := 1.35
 const INTERACT_RADIUS := 3.0
 const TPS_DISTANCE := 3.2
 const TPS_HEIGHT := 1.35
 const TPS_SHOULDER := 0.55
+const TPS_AIM_DISTANCE := 90.0
 const SPAWN_PROTECTION_SECONDS := 7.0
 
 signal interaction_hint_changed(text: String)
@@ -24,7 +38,7 @@ signal spawn_protection_changed(remaining: float)
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 ## El jugador aparece mirando hacia el interior del distrito (esquina de la
-## manzana 0,0) en lugar de hacia el horizonte vacio.
+## manzana 0,0) en lugar de hacia el horizonte vacío.
 var _yaw: float = -2.35
 var _pitch: float = 0.0
 var _is_fps: bool = true
@@ -35,6 +49,11 @@ var _vehicle: Node = null
 var _spawn_protection_left: float = SPAWN_PROTECTION_SECONDS
 var _rig: CharacterRig = null
 var _jumping: bool = false
+var _airborne: bool = false
+var _sprinting: bool = false
+var _coyote_left: float = 0.0
+var _jump_buffer: float = 0.0
+var _trigger_latched: bool = false
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
@@ -51,6 +70,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Colisiones sólidas del jugador: mundo (1), vehículos (4) y NPC (8).
 	collision_mask = 1 | 4 | 8
+	# Mantiene el contacto con el suelo en aceras/bordillos suaves al correr.
+	floor_snap_length = 0.3
+	floor_stop_on_slope = true
 	rotation.y = _yaw
 	if global_position.y < FALL_LIMIT:
 		global_position = SPAWN_POSITION
@@ -118,10 +140,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("weapon_3"):
 		weapon_manager.request_switch_slot(3)
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
-		_is_fps = not _is_fps
-		_apply_perspective()
-		perspective_changed.emit(_is_fps)
+	if event is InputEventKey and event.pressed and not event.echo:
+		# Slots 4-6 para las armas añadidas (los tres primeros conservan sus
+		# acciones de InputMap y el mismo comportamiento).
+		match event.physical_keycode:
+			KEY_4:
+				weapon_manager.request_switch_slot(4)
+				return
+			KEY_5:
+				weapon_manager.request_switch_slot(5)
+				return
+			KEY_6:
+				weapon_manager.request_switch_slot(6)
+				return
+			KEY_V:
+				_is_fps = not _is_fps
+				_apply_perspective()
+				perspective_changed.emit(_is_fps)
+				return
 
 func _physics_process(delta: float) -> void:
 	# La protección de aparición es temporal y corre siempre, también dentro
@@ -131,44 +167,104 @@ func _physics_process(delta: float) -> void:
 		_spawn_protection_left = maxf(_spawn_protection_left - delta, 0.0)
 		spawn_protection_changed.emit(_spawn_protection_left)
 	if _in_vehicle:
+		_trigger_latched = false
 		return
 	if global_position.y < FALL_LIMIT:
 		_respawn(null)
 		return
-	if not is_on_floor():
+
+	var was_on_floor := is_on_floor()
+	if was_on_floor:
+		_coyote_left = COYOTE_TIME
+		if _airborne:
+			_airborne = false
+			if _rig != null:
+				_rig.play_land()
+	else:
+		_coyote_left = maxf(_coyote_left - delta, 0.0)
 		velocity.y -= gravity * delta
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+		_airborne = true
+
+	# Buffer de salto: pulsar justo antes de aterrizar no pierde la orden.
+	if Input.is_action_just_pressed("jump"):
+		_jump_buffer = JUMP_BUFFER_TIME
+	else:
+		_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+	var jumped_this_frame := false
+	if _jump_buffer > 0.0 and _coyote_left > 0.0:
 		velocity.y = JUMP_VELOCITY
 		_jumping = true
+		_airborne = true
+		jumped_this_frame = true
+		_coyote_left = 0.0
+		_jump_buffer = 0.0
 		if _rig != null:
 			_rig.play_jump()
+
+	# Movimiento horizontal con aceleración exponencial independiente del
+	# framerate: respuesta inmediata al pisar WASD y frenada progresiva.
+	_ads = Input.is_action_pressed("aim") and not weapon_manager.is_unarmed()
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var target_speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
+	# Sprint solo hacia delante y sin apuntar; apuntar ralentiza.
+	_sprinting = Input.is_action_pressed("sprint") and input_dir.y < -0.05 and not _ads
+	var target_speed := SPRINT_SPEED if _sprinting else WALK_SPEED
 	if _ads:
-		target_speed *= 0.55
+		target_speed *= ADS_SPEED_FACTOR
+	var target_h := direction * target_speed
+	var current_h := Vector3(velocity.x, 0.0, velocity.z)
+	var blend := 1.0
 	if direction != Vector3.ZERO:
-		velocity.x = lerpf(velocity.x, direction.x * target_speed, clampf(ACCEL * delta / maxf(target_speed, 0.1), 0.0, 1.0))
-		velocity.z = lerpf(velocity.z, direction.z * target_speed, clampf(ACCEL * delta / maxf(target_speed, 0.1), 0.0, 1.0))
+		var k := ACCEL if was_on_floor else AIR_ACCEL
+		blend = 1.0 - exp(-k * delta)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, DECEL * delta)
-		velocity.z = move_toward(velocity.z, 0.0, DECEL * delta)
+		var k2 := DECEL if was_on_floor else AIR_DECEL
+		blend = 1.0 - exp(-k2 * delta)
+	var next_h := current_h.lerp(target_h, clampf(blend, 0.0, 1.0))
+	velocity.x = next_h.x
+	velocity.z = next_h.z
+	var fall_speed := maxf(-velocity.y, 0.0)
 	move_and_slide()
-	if _jumping and is_on_floor() and velocity.y <= 0.0:
-		_jumping = false
+	if not is_on_floor():
+		_airborne = true
+	elif _airborne and not jumped_this_frame and not was_on_floor:
+		_airborne = false
+		if fall_speed > LANDING_HARD_SPEED:
+			velocity.x *= LANDING_MOMENTUM
+			velocity.z *= LANDING_MOMENTUM
 		if _rig != null:
 			_rig.play_land()
-	_ads = Input.is_action_pressed("aim") and not weapon_manager.is_unarmed()
-	camera.fov = lerpf(camera.fov, ADS_FOV if _ads else HIP_FOV, clampf(10.0 * delta, 0.0, 1.0))
-	if Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_handle_shoot()
+	if _jumping and is_on_floor() and velocity.y <= 0.0:
+		_jumping = false
+
+	weapon_manager.set_aiming(_ads)
+	camera.fov = lerpf(camera.fov, ADS_FOV if _ads else HIP_FOV, clampf(12.0 * delta, 0.0, 1.0))
+	var fire_allowed := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if _inv_ui != null and _inv_ui.is_open():
+		fire_allowed = false
+	_handle_fire_input(fire_allowed and Input.is_action_pressed("fire"))
 	_recoil_offset = move_toward(_recoil_offset, 0.0, delta * 6.0)
 	camera_pivot.rotation.x = _pitch + _recoil_offset
 	if _rig != null:
 		_rig.set_aiming(_ads and not weapon_manager.is_unarmed())
-		_rig.set_locomotion(velocity, Input.is_action_pressed("sprint"))
+		_rig.set_locomotion(velocity, _sprinting)
 	_refresh_target()
 	_update_tps_camera(delta)
+
+## Disparo con pestillo semi-auto: pistola/DMR requieren soltar el gatillo
+## entre disparos; las automáticas mantienen cadencia mientras se pulsa.
+func _handle_fire_input(fire_down: bool) -> void:
+	if not fire_down:
+		_trigger_latched = false
+		return
+	var wd := weapon_manager.get_current()
+	if wd == null:
+		_trigger_latched = false
+		return
+	var can_repeat := wd.automatic and weapon_manager.get_magazine() > 0
+	if not _trigger_latched or can_repeat:
+		_handle_shoot()
+	_trigger_latched = true
 
 func _apply_perspective() -> void:
 	if mesh:
@@ -209,18 +305,55 @@ func _build_detector() -> void:
 	_detector.area_entered.connect(func(_a: Area3D) -> void: _refresh_target())
 	_detector.area_exited.connect(func(_a: Area3D) -> void: _refresh_target())
 
+## Factor de dispersión del jugador según ADS, velocidad y aire.
+## Menor = más preciso.
+func get_aim_factor() -> float:
+	var speed_ratio := clampf(Vector2(velocity.x, velocity.z).length() / SPRINT_SPEED, 0.0, 1.0)
+	var factor := ADS_SPREAD_FACTOR if _ads else 1.0
+	factor *= lerpf(1.0, MOVE_SPREAD_MAX, speed_ratio)
+	if not is_on_floor():
+		factor *= AIR_SPREAD_FACTOR
+	return factor
+
+## Punto de origen y dirección del disparo. En primera persona nace en la
+## cámara (centro de puntería). En tercera persona se busca primero el punto
+## apuntado por la cámara y se dispara desde los ojos del personaje hacia él,
+## para no atravesar ni golpear nada entre la cámara y el jugador.
+func get_shot_ray() -> Dictionary:
+	var cam_from := camera.global_position
+	var cam_dir := -camera.global_transform.basis.z
+	if _is_fps:
+		return {"from": cam_from, "dir": cam_dir}
+	var eye := global_position + Vector3(0.0, 1.45, 0.0)
+	var far_point := cam_from + cam_dir * TPS_AIM_DISTANCE
+	var q := PhysicsRayQueryParameters3D.create(cam_from, far_point, WeaponBase.SHOOT_MASK)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var aim_point := far_point
+	if not hit.is_empty():
+		aim_point = hit["position"]
+	var dir := (aim_point - eye).normalized()
+	if dir.length_squared() < 0.0001:
+		dir = cam_dir.normalized()
+	return {"from": eye, "dir": dir}
+
 func _handle_shoot() -> void:
 	if weapon_manager.is_unarmed():
 		return
-	var from := camera.global_position
-	var dir := -camera.global_transform.basis.z
-	var result: Dictionary = weapon_manager.request_fire(from, dir, 0.55 if _ads else 1.0)
-	if result.get("ok", false) and weapon_manager.get_current() != null:
+	var wd := weapon_manager.get_current()
+	if wd == null:
+		return
+	var ray := get_shot_ray()
+	var from: Vector3 = ray["from"]
+	var dir: Vector3 = ray["dir"]
+	var result: Dictionary = weapon_manager.request_fire(from, dir, get_aim_factor())
+	if result.get("ok", false):
 		# Retroceso hacia ARRIBA (positivo en rotation.x = mirar arriba).
-		_recoil_offset += deg_to_rad(weapon_manager.get_current().recoil_deg) * (0.55 if _ads else 1.0)
+		var ads_mult := 0.55 if _ads else 1.0
+		var move_mult := 0.8 if not is_on_floor() else 1.0
+		_recoil_offset += deg_to_rad(wd.recoil_deg) * ads_mult * move_mult
 		if _rig != null:
 			_rig.play_shoot()
-
 
 func _refresh_target() -> void:
 	_pickup_target = null
@@ -293,6 +426,12 @@ func _respawn(_source: Node) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	_jumping = false
+	_airborne = false
+	_sprinting = false
+	_coyote_left = 0.0
+	_jump_buffer = 0.0
+	_trigger_latched = false
+	_recoil_offset = 0.0
 	health.reset_to_full()
 	if _rig != null:
 		_rig.reset_state()

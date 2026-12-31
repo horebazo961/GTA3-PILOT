@@ -1,7 +1,7 @@
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
 
 [DistrictGenerator] Generated 5x5 blocks (seed=42)
-[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+[WeaponSpawner] 16 pickups (seed=777, min_spacing=7.0)
 [ALPHA] Bootstrap OK — NPC, vehículo y Deathmatch activos
 PASS  T01_bootstrap_conecta_npc_vehiculo_match
 PASS  T02_match_iniciado_en_playing

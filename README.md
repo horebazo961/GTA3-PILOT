@@ -15,9 +15,15 @@ Forward Plus, Jolt Physics).
 ## Estado actual
 
 - **Alpha 1.1 + Visual Realism Upgrade 0.1** (2026-12-30), integrado en `main`.
+- **Gameplay Upgrade 0.2** (2026-12-31): movimiento con aceleración/frenada
+  progresivas, sprint, ADS, coyote time y buffer de salto; registro ampliado a
+  **6 armas** (SMG, DMR y escopeta automática) con perdigones, caída de daño y
+  `bloom`; fuego semi-auto/automático con pestillo; viewmodel y ADS alineados;
+  e IA de NPC con cono de visión, oído, memoria del último punto visto,
+  búsqueda, alerta a aliados, reacción, strafe y repliegue al recargar.
 - Jugable en local: Deathmatch en un distrito procedural de 5×5 manzanas contra
-  6 NPC, con vehículo, tres armas, inventario, botiquines y audio procedural.
-- Verificado con **150/150** comprobaciones headless en 5 suites y 17 capturas
+  6 NPC, con vehículo, seis armas, inventario, botiquines y audio procedural.
+- Verificado con **182/182** comprobaciones headless en 6 suites y 17 capturas
   en ventana real (AMD Radeon R7 M440, 1280×720, ~42 FPS en juego).
 - Multijugador online **no implementado**; el modo actual es un jugador contra
   NPC.
@@ -38,7 +44,7 @@ Detalle verificado en:
 | `E` | Interactuar: entrar o salir del vehículo, abrir inventario |
 | `F` | Recoger arma, munición o botiquín |
 | `R` | Recargar |
-| `1` / `2` / `3` | Seleccionar arma |
+| `1`–`6` | Seleccionar arma (las 3 primeras también por InputMap) |
 | `V` | Alternar primera / tercera persona |
 | `Esc` | Liberar el cursor |
 
@@ -73,7 +79,7 @@ están en `docs/reports/evidence/alpha1_1/visual_3d/hashes_sha256.txt`.
 # Auditoría estática de código, activos y licencias (solo requiere Python 3.10+)
 python tools/audit.py
 
-# Verificación completa: auditoría + import + 5 suites headless (150 comprobaciones)
+# Verificación completa: auditoría + import + 6 suites headless (182 comprobaciones)
 python tools/verify.py --godot /ruta/a/Godot_v4.8-stable_win64_console.exe \
   --out-dir docs/reports/evidence/audit
 ```
@@ -85,10 +91,11 @@ python tools/verify.py --godot /ruta/a/Godot_v4.8-stable_win64_console.exe \
 | `tests/test_spawn_protection.gd` | 16 |
 | `tests/test_characters_rig.gd` | 31 |
 | `tests/test_audio_phase21.gd` | 22 |
-| **Total** | **150** |
+| `tests/test_gameplay_upgrade.gd` | 32 |
+| **Total** | **182** |
 
 La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta la auditoría
-estática y las cinco suites headless en Linux con Godot 4.8 en cada `push` a
+estática y las seis suites headless en Linux con Godot 4.8 en cada `push` a
 `main` y en cada `pull_request`.
 
 Todo el procedimiento de auditoría (qué se comprueba, manifiesto SHA-256 de
@@ -110,7 +117,7 @@ systems/
   visuals/visual_assets.gd       Catálogo GLB, escalado/centrado y acabados PBR
   ui/                            Inventario
 assets/                          Personajes/animaciones Quaternius y GLB visuales CC0
-tests/                           Suites headless (150 comprobaciones)
+tests/                           Suites headless (182 comprobaciones)
 tools/                           audit.py, verify.py, visual_capture.gd
 docs/                            Arquitectura, decisiones, informes y evidencias
 AUDIT.md                         Guía de auditoría reproducible

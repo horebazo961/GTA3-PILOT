@@ -20,7 +20,7 @@ PASS  A14_known_has_shot
 PASS  A15_known_has_impact
 PASS  A16_impact_default
 [DistrictGenerator] Generated 5x5 blocks (seed=42)
-[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+[WeaponSpawner] 16 pickups (seed=777, min_spacing=7.0)
 PASS  A17_audio_manager_in_scene
 PASS  A18_play_calls_no_crash
 PASS  A19_weapon_manager_present

@@ -21,7 +21,7 @@ PASS  T10_rig_reaccion_impacto
 PASS  T11_rig_salto_y_aterrizaje
 PASS  T12_rig_muerte_persistente_y_reset
 [DistrictGenerator] Generated 5x5 blocks (seed=42)
-[WeaponSpawner] 13 pickups (seed=777, min_spacing=7.0)
+[WeaponSpawner] 16 pickups (seed=777, min_spacing=7.0)
 [ALPHA] Bootstrap OK — NPC, vehículo y Deathmatch activos
 PASS  T13_jugador_tiene_rig_bajo_Mesh
 PASS  T14_contratos_de_nodos_conservados

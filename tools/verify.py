@@ -4,7 +4,7 @@
 Ejecuta, en este orden:
   1. la auditoria estatica (tools/audit.py);
   2. la importacion headless de recursos de Godot (--import);
-  3. las cinco suites de pruebas headless, exigiendo el numero exacto de
+  3. las seis suites de pruebas headless, exigiendo el numero exacto de
      comprobaciones aprobadas de la linea base.
 
 Uso:
@@ -40,6 +40,7 @@ SUITES = [
     ("tests/test_spawn_protection.gd", 16),
     ("tests/test_characters_rig.gd", 31),
     ("tests/test_audio_phase21.gd", 22),
+    ("tests/test_gameplay_upgrade.gd", 32),
 ]
 EXPECTED_TOTAL = sum(expected for _, expected in SUITES)
 

@@ -83,8 +83,10 @@ func _rebuild() -> void:
 				mag = _manager.get_magazine()
 				res = _manager.get_reserve()
 			var btn := Button.new()
-			btn.text = "%d. %s  [%s]  cargador %d | reserva %d" % [
-				slot, w.display_name, "EQUIPADA" if equipped else "equipar", mag, res]
+			var modo := "auto" if w.automatic else "semi"
+			var shot_damage := int(round(w.damage * maxi(w.pellets, 1)))
+			btn.text = "%d. %s  [%s]  %s · %d daño/disparo · %.1f°  |  cargador %d | reserva %d" % [
+				slot, w.display_name, "EQUIPADA" if equipped else "equipar", modo, shot_damage, w.spread_deg, mag, res]
 			btn.disabled = equipped
 			btn.pressed.connect(_on_equip.bind(w.weapon_id))
 			_list.add_child(btn)
@@ -131,7 +133,7 @@ func _rebuild() -> void:
 	_add_label("── OBJETOS ESPECIALES ──")
 	_add_label("  (reservado)")
 	_add_label("")
-	_add_label("E cerrar · F recoger cerca · 1/2/3 cambiar de arma")
+	_add_label("E cerrar · F recoger cerca · 1-6 cambiar de arma")
 
 
 func _add_label(text: String) -> void:
@@ -178,7 +180,7 @@ func _build() -> void:
 	margin.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560, 0)
+	panel.custom_minimum_size = Vector2(760, 0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.08, 0.09, 0.11, 0.96)
 	style.border_color = Color(0.75, 0.6, 0.2)

@@ -301,7 +301,7 @@ func _run() -> void:
 
 	# ── Inventario/armas Fase 1 siguen operativos ────────────────────────
 	_ok("T31_pickups_conservados",
-		weapon_spawner.get_pickups().size() == 13 and wm.has_weapon("pistol"),
+		weapon_spawner.get_pickups().size() == 16 and wm.has_weapon("pistol"),
 		"pickups=%d armas=%d" % [weapon_spawner.get_pickups().size(), wm.owned.size()])
 	var med_ok: bool = wm.request_pickup("medical", {"item_id": "medkit", "amount": 1})
 	DamageSystem.apply_damage(player, 20.0, null)

@@ -5,11 +5,17 @@ extends CharacterBody3D
 ## No hay navmesh: si el objetivo no tiene línea de movimiento libre, el NPC
 ## sigue waypoints por las líneas centrales de las calles, que nunca cruzan
 ## manzanas ni edificios.
+##
+## IA mejorada: cono de visión + conciencia cercana, memoria del último punto
+## visto, audición de disparos, alerta a aliados cercanos, reacción antes del
+## primer disparo, strafe en combate, precisión dependiente de la distancia y
+## repliegue mientras recarga.
 
 enum State { IDLE, PATROL, CHASE, ATTACK, RELOAD, DEAD }
 
 const WALK_SPEED := 2.8
 const CHASE_SPEED := 4.6
+const STRAFE_SPEED := 2.0
 const SIGHT_RANGE := 28.0
 const ATTACK_RANGE := 18.0
 const LOSE_RANGE := 40.0
@@ -19,6 +25,14 @@ const RELOAD_TIME := 2.0
 const MAG_SIZE := 12
 const REPATH_INTERVAL := 0.35
 const WAYPOINT_REACHED := 0.8
+## cos(70°): campo visual de 140° hacia delante.
+const VISION_HALF_ANGLE_COS := 0.342
+const CLOSE_AWARENESS_RANGE := 5.0
+const REACTION_TIME := 0.32
+const SEARCH_TIME := 7.0
+const ALLY_ALERT_RADIUS := 14.0
+const STRAFE_CHANGE_MIN := 1.2
+const STRAFE_CHANGE_MAX := 2.6
 
 signal died(npc: Node, killer: Node)
 signal killed_player(npc: Node)
@@ -49,6 +63,16 @@ var _stuck_time: float = 0.0
 var _stuck_anchor: Vector3 = Vector3.ZERO
 var _force_street_time: float = 0.0
 
+var _reaction_left: float = 0.0
+var _search_left: float = 0.0
+var _last_known_player_pos: Vector3 = Vector3.ZERO
+var _has_known_player: bool = false
+var _saw_player_this_chase: bool = false
+var _strafe_dir: int = 1
+var _strafe_timer: float = 1.5
+var _preferred_range: float = 10.0
+var _alert_cooldown: float = 0.0
+
 func _ready() -> void:
 	_rng.randomize()
 	collision_layer = 8
@@ -75,10 +99,17 @@ func _ready() -> void:
 	add_child(_rig)
 	_district = _find_district()
 	_patrol_timer = _rng.randf_range(1.0, 3.0)
+	_strafe_dir = 1 if _rng.randf() < 0.5 else -1
+	_strafe_timer = _rng.randf_range(STRAFE_CHANGE_MIN, STRAFE_CHANGE_MAX)
+	_preferred_range = _rng.randf_range(7.0, 13.0)
 	_pick_patrol()
 
 func setup(player: Node3D) -> void:
 	_player = player
+	_has_known_player = false
+	_saw_player_this_chase = false
+	_search_left = 0.0
+	_reaction_left = 0.0
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
@@ -89,6 +120,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_force_street_time = maxf(_force_street_time - delta, 0.0)
+	_reaction_left = maxf(_reaction_left - delta, 0.0)
+	_alert_cooldown = maxf(_alert_cooldown - delta, 0.0)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	# Durante la protección no se conserva una orden de persecución/ataque
@@ -97,33 +130,20 @@ func _physics_process(delta: float) -> void:
 		if _player.has_method("is_spawn_protected") and bool(_player.call("is_spawn_protected")):
 			if state == State.CHASE or state == State.ATTACK or state == State.RELOAD:
 				state = State.PATROL
+				_clear_known_player()
 				_pick_patrol()
 	match state:
 		State.IDLE, State.PATROL:
 			_tick_patrol(delta)
 			if _can_see_player():
-				state = State.CHASE
+				var seen: Vector3 = _player.global_position
+				_enter_chase(seen, true)
 		State.CHASE:
 			_tick_chase(delta)
-			if _player == null:
-				state = State.PATROL
-			elif global_position.distance_to(_player.global_position) <= ATTACK_RANGE and _can_see_player():
-				state = State.ATTACK
-			elif global_position.distance_to(_player.global_position) > LOSE_RANGE:
-				state = State.PATROL
 		State.ATTACK:
 			_tick_attack(delta)
-			if _player == null or global_position.distance_to(_player.global_position) > ATTACK_RANGE * 1.3:
-				state = State.CHASE
-			elif not _can_see_player():
-				state = State.CHASE
 		State.RELOAD:
-			_reload_left -= delta
-			velocity.x = 0.0
-			velocity.z = 0.0
-			if _reload_left <= 0.0:
-				_mag = MAG_SIZE
-				state = State.ATTACK if _can_see_player() else State.CHASE
+			_tick_reload(delta)
 	move_and_slide()
 	if _rig != null:
 		_rig.set_aiming(state == State.ATTACK or state == State.RELOAD)
@@ -138,32 +158,142 @@ func _tick_patrol(delta: float) -> void:
 	_move_toward(_patrol_target, WALK_SPEED, delta)
 	state = State.PATROL
 
-func _tick_chase(delta: float) -> void:
-	if _player == null:
+func _enter_chase(pos: Vector3, from_sight: bool) -> void:
+	_last_known_player_pos = pos
+	_has_known_player = true
+	_saw_player_this_chase = from_sight
+	_search_left = SEARCH_TIME
+	if from_sight:
+		_reaction_left = maxf(_reaction_left, REACTION_TIME)
+		_alert_allies(pos)
+	state = State.CHASE
+
+func _clear_known_player() -> void:
+	_has_known_player = false
+	_saw_player_this_chase = false
+	_search_left = 0.0
+	_last_known_player_pos = Vector3.ZERO
+
+func _remember_player() -> void:
+	if _player == null or not is_instance_valid(_player):
 		return
+	_last_known_player_pos = _player.global_position
+	_has_known_player = true
+	_saw_player_this_chase = true
+	_search_left = SEARCH_TIME
+
+func _tick_chase(delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		state = State.PATROL
+		return
+	var sees := _can_see_player()
+	if sees:
+		_remember_player()
+		var dist := global_position.distance_to(_player.global_position)
+		if dist <= ATTACK_RANGE and _reaction_left <= 0.0:
+			state = State.ATTACK
+			_strafe_timer = minf(_strafe_timer, 0.4)
+			return
+		_move_toward(_player.global_position, CHASE_SPEED, delta)
+		return
+	# Sin línea de visión: perseguir el último punto conocido, no la posición
+	# viva del jugador a través de paredes.
+	if _saw_player_this_chase and _has_known_player and _search_left > 0.0:
+		_search_left -= delta
+		var live_dist := global_position.distance_to(_player.global_position)
+		if global_position.distance_to(_last_known_player_pos) <= WAYPOINT_REACHED:
+			# Llegó al último punto visto: escanear la zona antes de rendirse.
+			velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+			rotation.y += 1.5 * delta
+		else:
+			_move_toward(_last_known_player_pos, CHASE_SPEED, delta)
+		if _search_left <= 0.0 or live_dist > LOSE_RANGE * 1.5:
+			_clear_known_player()
+			state = State.PATROL
+			_pick_patrol()
+		return
+	if global_position.distance_to(_player.global_position) > LOSE_RANGE:
+		state = State.PATROL
+		_pick_patrol()
+		return
+	# Respaldo: si el estado CHASE se forzó externamente sin memoria previa.
 	_move_toward(_player.global_position, CHASE_SPEED, delta)
 
 func _tick_attack(delta: float) -> void:
-	if _player == null:
+	if _player == null or not is_instance_valid(_player):
+		state = State.PATROL
 		return
 	var to := _player.global_position - global_position
 	to.y = 0.0
-	if to.length_squared() > 0.01:
+	var dist := to.length()
+	if dist > ATTACK_RANGE * 1.3 or not _can_see_player():
+		state = State.CHASE
+		if _has_known_player:
+			_search_left = maxf(_search_left, 1.5)
+		return
+	_remember_player()
+	if dist > 0.01:
 		var target_yaw := atan2(-to.x, -to.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(8.0 * delta, 0.0, 1.0))
-	velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
-	velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
+		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(10.0 * delta, 0.0, 1.0))
+	_combat_strafe(delta, to / maxf(dist, 0.001), dist)
 	if _mag <= 0:
 		state = State.RELOAD
 		_reload_left = RELOAD_TIME
 		if _rig != null:
 			_rig.play_reload(RELOAD_TIME)
 		return
-	if _cooldown > 0.0:
+	if _cooldown > 0.0 or _reaction_left > 0.0:
 		return
 	if not _can_see_player():
 		return
 	_fire_at_player()
+
+func _tick_reload(delta: float) -> void:
+	_reload_left -= delta
+	# Mientras recarga se repliega del jugador si tiene calle libre.
+	if _player != null and is_instance_valid(_player):
+		var away := global_position - _player.global_position
+		away.y = 0.0
+		if away.length_squared() > 0.01 and _has_clear_line(global_position + away.normalized() * 1.6):
+			velocity.x = move_toward(velocity.x, away.normalized().x * WALK_SPEED, 12.0 * delta)
+			velocity.z = move_toward(velocity.z, away.normalized().z * WALK_SPEED, 12.0 * delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+	if _reload_left <= 0.0:
+		_mag = MAG_SIZE
+		if _player != null and _can_see_player():
+			state = State.ATTACK
+		else:
+			state = State.CHASE
+
+## Strafe lateral en combate manteniendo una distancia preferida y evitando
+## meterse en paredes/bordillos.
+func _combat_strafe(delta: float, dir: Vector3, dist: float) -> void:
+	_strafe_timer -= delta
+	if _strafe_timer <= 0.0:
+		_strafe_dir = -_strafe_dir
+		_strafe_timer = _rng.randf_range(STRAFE_CHANGE_MIN, STRAFE_CHANGE_MAX)
+	var right := Vector3(-dir.z, 0.0, dir.x) * float(_strafe_dir)
+	var radial := 0.0
+	if dist > _preferred_range + 2.0:
+		radial = 1.0
+	elif dist < _preferred_range - 4.0:
+		radial = -0.7
+	var desired := right + dir * radial
+	if desired.length_squared() > 0.001:
+		desired = desired.normalized() * STRAFE_SPEED
+	if desired != Vector3.ZERO and not _has_clear_line(global_position + desired.normalized() * 1.4):
+		_strafe_dir = -_strafe_dir
+		desired = dir * radial * STRAFE_SPEED
+		if desired != Vector3.ZERO and not _has_clear_line(global_position + desired.normalized() * 1.2):
+			desired = Vector3.ZERO
+	velocity.x = move_toward(velocity.x, desired.x, 12.0 * delta)
+	velocity.z = move_toward(velocity.z, desired.z, 12.0 * delta)
 
 func _fire_at_player() -> void:
 	_mag -= 1
@@ -173,7 +303,17 @@ func _fire_at_player() -> void:
 	var origin := global_position + Vector3(0, 1.4, 0)
 	var target := _player.global_position + Vector3(0, 1.2, 0)
 	var dir := (target - origin).normalized()
-	dir = (dir + Vector3(_rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.04, 0.04), _rng.randf_range(-0.06, 0.06))).normalized()
+	# Error angular pequeño y proporcional a la distancia: a bocajarro es
+	# fiable; a larga distancia el jugador en movimiento puede esquivarlo.
+	var dist := origin.distance_to(target)
+	var error_deg := lerpf(0.45, 2.2, clampf(dist / SIGHT_RANGE, 0.0, 1.0))
+	var error := tan(deg_to_rad(error_deg))
+	var right := dir.cross(Vector3.UP)
+	if right.length_squared() < 0.0001:
+		right = dir.cross(Vector3.RIGHT)
+	right = right.normalized()
+	var up := right.cross(dir).normalized()
+	dir = (dir + right * _rng.randf_range(-error, error) + up * _rng.randf_range(-error, error)).normalized()
 	var to := origin + dir * SIGHT_RANGE
 	var q := PhysicsRayQueryParameters3D.create(origin, to, 1 | 2)
 	q.exclude = [get_rid()]
@@ -186,6 +326,55 @@ func _fire_at_player() -> void:
 	var collider: Node = hit.get("collider")
 	if collider != null and (collider.is_in_group("player") or collider.get_node_or_null("Health") != null):
 		DamageSystem.apply_damage(collider, DAMAGE, self)
+
+## Un disparo cerca alerta al NPC: investiga la posición del ruido. Si el
+## jugador está protegido por respawn, la percepción lo ignora.
+func hear_gunshot(pos: Vector3, radius: float, source: Node = null) -> void:
+	if state == State.DEAD:
+		return
+	if global_position.distance_to(pos) > maxf(radius, 0.0):
+		return
+	if _player != null and is_instance_valid(_player) and _player.has_method("is_spawn_protected"):
+		if bool(_player.call("is_spawn_protected")):
+			return
+	if source != null and source != self and source.is_in_group("player"):
+		_player = source as Node3D
+	_last_known_player_pos = pos
+	_has_known_player = true
+	_saw_player_this_chase = true
+	_search_left = SEARCH_TIME
+	_reaction_left = maxf(_reaction_left, REACTION_TIME * 0.7)
+	if state == State.IDLE or state == State.PATROL:
+		state = State.CHASE
+
+## Un aliado que ve al jugador comparte su última posición con los cercanos.
+func alert_from_ally(pos: Vector3) -> void:
+	if state == State.DEAD or state == State.ATTACK or state == State.CHASE or state == State.RELOAD:
+		return
+	if _player != null and is_instance_valid(_player) and _player.has_method("is_spawn_protected"):
+		if bool(_player.call("is_spawn_protected")):
+			return
+	_last_known_player_pos = pos
+	_has_known_player = true
+	_saw_player_this_chase = true
+	_search_left = SEARCH_TIME
+	_reaction_left = maxf(_reaction_left, REACTION_TIME)
+	state = State.CHASE
+
+func _alert_allies(pos: Vector3) -> void:
+	if _alert_cooldown > 0.0:
+		return
+	_alert_cooldown = 2.0
+	var tree := get_tree()
+	if tree == null:
+		return
+	for other in tree.get_nodes_in_group("npc"):
+		if other == self or not is_instance_valid(other):
+			continue
+		if not other.has_method("alert_from_ally"):
+			continue
+		if other.global_position.distance_to(global_position) <= ALLY_ALERT_RADIUS:
+			other.alert_from_ally(pos)
 
 ## ── Movimiento / navegación ──────────────────────────────────────────────
 
@@ -306,9 +495,19 @@ func _can_see_player() -> bool:
 	if _player.has_method("is_spawn_protected"):
 		if bool(_player.call("is_spawn_protected")):
 			return false
-	var dist := global_position.distance_to(_player.global_position)
+	var to_player := _player.global_position - global_position
+	var dist := to_player.length()
 	if dist > SIGHT_RANGE:
 		return false
+	# Cono de visión: a larga distancia solo ve hacia delante; a bocajarro
+	# nota al jugador aunque esté de espaldas.
+	if dist > CLOSE_AWARENESS_RANGE:
+		var flat_target := Vector3(to_player.x, 0.0, to_player.z)
+		var forward := -global_transform.basis.z
+		forward.y = 0.0
+		if flat_target.length_squared() > 0.001 and forward.length_squared() > 0.001:
+			if forward.normalized().dot(flat_target.normalized()) < VISION_HALF_ANGLE_COS:
+				return false
 	var origin := global_position + Vector3(0, 1.4, 0)
 	var target := _player.global_position + Vector3(0, 1.2, 0)
 	var q := PhysicsRayQueryParameters3D.create(origin, target, 1)
@@ -325,7 +524,13 @@ func _on_damaged(_amount: float, source: Node) -> void:
 		var p := get_tree().get_first_node_in_group("player")
 		if p:
 			_player = p
+		_last_known_player_pos = _player.global_position if _player != null else global_position
+		_has_known_player = true
+		_saw_player_this_chase = true
+		_search_left = SEARCH_TIME
+		_reaction_left = 0.0
 		state = State.CHASE
+		_alert_allies(_last_known_player_pos)
 
 func _on_died(source: Node) -> void:
 	state = State.DEAD
