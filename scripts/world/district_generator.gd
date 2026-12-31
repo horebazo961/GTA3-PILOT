@@ -19,6 +19,7 @@ var _rng := RandomNumberGenerator.new()
 # Simple shared materials (created once)
 var _mat_asphalt: StandardMaterial3D
 var _mat_sidewalk: StandardMaterial3D
+var _mat_lane: StandardMaterial3D
 var _mat_building: Array[StandardMaterial3D] = []
 
 
@@ -37,6 +38,10 @@ func _build_materials() -> void:
 	_mat_sidewalk = StandardMaterial3D.new()
 	_mat_sidewalk.albedo_color = Color(0.45, 0.45, 0.48)
 	_mat_sidewalk.roughness = 0.9
+
+	_mat_lane = StandardMaterial3D.new()
+	_mat_lane.albedo_color = Color(0.82, 0.74, 0.3)
+	_mat_lane.roughness = 0.85
 
 	var facade_colors := [
 		Color(0.55, 0.52, 0.48),
@@ -65,15 +70,21 @@ func _generate_district() -> void:
 		Vector3(total_w * 0.5 - street_width * 0.5, -0.1, total_d * 0.5 - street_width * 0.5),
 		_mat_asphalt
 	)
+	_add_road_markings()
+
+	# Decoracion puramente visual (farolas, jardineras, equipos de aire).
+	var decor := Node3D.new()
+	decor.name = "StreetDecor"
+	add_child(decor)
 
 	for row in range(grid_rows):
 		for col in range(grid_cols):
 			var cx := street_width + col * cell + block_size * 0.5
 			var cz := street_width + row * cell + block_size * 0.5
-			_generate_block(col, row, cx, cz)
+			_generate_block(col, row, cx, cz, decor)
 
 
-func _generate_block(col: int, row: int, cx: float, cz: float) -> void:
+func _generate_block(col: int, row: int, cx: float, cz: float, decor: Node3D) -> void:
 	var name_prefix := "Block_%d_%d" % [col, row]
 
 	# Sidewalk slab under the building footprint
@@ -92,12 +103,153 @@ func _generate_block(col: int, row: int, cx: float, cz: float) -> void:
 	var height := float(floors) * floor_height
 	var mat: StandardMaterial3D = _mat_building[_rng.randi_range(0, _mat_building.size() - 1)]
 
-	_add_box(
-		name_prefix + "_Building",
-		Vector3(footprint, height, footprint),
-		Vector3(cx, height * 0.5, cz),
-		mat
+	# El cuerpo fisico conserva la caja de colision original; el edificio GLB
+	# es solo la fachada visual (hijo "Facade").
+	var body := StaticBody3D.new()
+	body.name = name_prefix + "_Building"
+	body.position = Vector3(cx, height * 0.5, cz)
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var col_shape := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(footprint, height, footprint)
+	col_shape.shape = shape
+	body.add_child(col_shape)
+	add_child(body)
+
+	_add_building_facade(body, footprint, height, floors, col, row, mat)
+	_add_block_decor(decor, cx, cz, height, col, row)
+
+
+## Sustituye la caja visual del edificio por un edificio texturizado del
+## Downtown City MegaKit (CC0), encajado al ancho y alto de su colision.
+func _add_building_facade(body: StaticBody3D, footprint: float, height: float, floors: int, col: int, row: int, fallback_mat: StandardMaterial3D) -> void:
+	var variant := 2  # edificio bajo por defecto
+	if floors >= 5:
+		variant = 0  # torre
+	elif floors >= 3:
+		variant = 1  # edificio medio
+	var path: String = VisualAssets.BUILDING_MODEL_PATHS[variant]
+	var model := VisualAssets.instantiate(path)
+	if model == null:
+		# Respaldo minimo si faltara el GLB (los assets van versionados).
+		var mesh_inst := MeshInstance3D.new()
+		var box_mesh := BoxMesh.new()
+		box_mesh.size = Vector3(footprint, height, footprint)
+		mesh_inst.mesh = box_mesh
+		mesh_inst.material_override = fallback_mat
+		body.add_child(mesh_inst)
+		return
+	var box := VisualAssets.local_aabb(model)
+	# Orientacion de fachadas: los jugadores salen del lado -X/-Z del distrito
+	# y desde ahi se ven las caras con normal -X y -Z, asi que los edificios
+	# giran para mostrar sus fachadas detalladas hacia ese lado.
+	# large-2 tiene fachada detallada en sus caras locales +Z y -X; con 270
+	# grados pasan a mirar a -X y -Z. medium/small solo tienen frente local +Z:
+	# 180 grados lo orienta a -Z y 270 grados a -X, alternando por manzana.
+	var yaw_steps := 3
+	if floors < 5:
+		yaw_steps = 2 if (col + row) % 2 == 0 else 3
+	var odd := yaw_steps % 2 == 1
+	var sx := footprint / maxf(box.size.z if odd else box.size.x, 0.01)
+	var sz := footprint / maxf(box.size.x if odd else box.size.z, 0.01)
+	var sy := height / maxf(box.size.y, 0.01)
+	model.scale = Vector3(sx, sy, sz)
+	model.rotation_degrees.y = float(yaw_steps) * 90.0
+	model.name = "Facade"
+	var placed := VisualAssets.local_aabb(model)
+	# La base del modelo queda sobre la acera (y world = 0.15); el cuerpo
+	# fisico esta centrado en height/2, de ahi el desplazamiento local.
+	var base_local_y := 0.15 - height * 0.5
+	model.position = Vector3(
+		-placed.get_center().x,
+		base_local_y - placed.position.y,
+		-placed.get_center().z
 	)
+	body.add_child(model)
+
+
+## Farolas, jardineras y equipos de aire acondicionado: solo visual, sin
+## colision, para dar vida al distrito sin alterar la navegacion.
+func _add_block_decor(decor: Node3D, cx: float, cz: float, height: float, col: int, row: int) -> void:
+	var half := block_size * 0.5
+	var lamp_offset := half - 0.65
+	for corner in [Vector2(-1.0, -1.0), Vector2(1.0, 1.0)]:
+		var lamp := VisualAssets.instantiate(VisualAssets.STREETLIGHT_MODEL_PATH)
+		if lamp == null:
+			break
+		lamp.scale = Vector3.ONE * 5.5
+		lamp.position = Vector3(cx + corner.x * lamp_offset, 0.15, cz + corner.y * lamp_offset)
+		lamp.rotation_degrees.y = float(((col + row) * 47) % 360)
+		decor.add_child(lamp)
+	if (col + row) % 2 == 0:
+		var planter := VisualAssets.instantiate(VisualAssets.PLANTER_MODEL_PATH)
+		if planter != null:
+			planter.scale = Vector3.ONE * 0.55
+			planter.position = Vector3(cx - lamp_offset, 0.15, cz + lamp_offset)
+			planter.rotation_degrees.y = float(((col + row) % 4) * 90)
+			decor.add_child(planter)
+	var ac := VisualAssets.instantiate(VisualAssets.AC_UNIT_MODEL_PATH)
+	if ac != null:
+		ac.scale = Vector3.ONE * 2.4
+		var ox := -2.4 + float((col * 5 + row) % 3) * 1.7
+		var oz := -2.2 + float((col + row * 3) % 3) * 1.5
+		ac.position = Vector3(cx + ox, 0.15 + height, cz + oz)
+		ac.rotation_degrees.y = float(((col + row) % 4) * 90)
+		decor.add_child(ac)
+
+
+## Lineas discontinuas de carril en un unico MultiMesh (1 draw call).
+func _add_road_markings() -> void:
+	var total_x := grid_cols * (block_size + street_width) + street_width
+	var total_z := grid_rows * (block_size + street_width) + street_width
+	var lx := get_street_lines_x()
+	var lz := get_street_lines_z()
+	var dash_len := 2.2
+	var step := dash_len + 2.6
+	var margin := street_width * 0.5 + dash_len
+	var transforms: Array[Transform3D] = []
+	# Calles que corren en Z (dashes a lo largo de Z), una por linea x.
+	var zc := 1.0 + dash_len * 0.5
+	while zc + dash_len * 0.5 < total_z - 0.5:
+		var near_h := false
+		for line_z in lz:
+			if absf(zc - line_z) < margin:
+				near_h = true
+				break
+		if not near_h:
+			for line_x in lx:
+				transforms.append(Transform3D(Basis.IDENTITY, Vector3(line_x, 0.012, zc)))
+		zc += step
+	# Calles que corren en X (dashes rotados 90 grados), una por linea z.
+	var basis_x := Basis(Vector3.UP, PI * 0.5)
+	var xc := 1.0 + dash_len * 0.5
+	while xc + dash_len * 0.5 < total_x - 0.5:
+		var near_v := false
+		for line_x in lx:
+			if absf(xc - line_x) < margin:
+				near_v = true
+				break
+		if not near_v:
+			for line_z in lz:
+				transforms.append(Transform3D(basis_x, Vector3(xc, 0.012, line_z)))
+		xc += step
+	if transforms.is_empty():
+		return
+	var dash_mesh := BoxMesh.new()
+	dash_mesh.size = Vector3(0.14, 0.02, dash_len)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = dash_mesh
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "LaneMarkings"
+	mmi.multimesh = mm
+	mmi.material_override = _mat_lane
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 
 func _add_box(node_name: String, size: Vector3, pos: Vector3, material: StandardMaterial3D) -> void:

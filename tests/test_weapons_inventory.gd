@@ -225,13 +225,13 @@ func _run() -> void:
 	_ok("T13a_distrito_generado", district.get_child_count() >= 50,
 		"children=%d" % district.get_child_count())
 	_ok("T13b_jugador_en_suelo", player.is_on_floor(), "on_floor=%s" % str(player.is_on_floor()))
-	var z0: float = player.global_position.z
+	var start_pos: Vector3 = player.global_position
 	Input.action_press("move_forward")
 	for k in 45:
 		await physics_frame
 	Input.action_release("move_forward")
-	var dz: float = z0 - player.global_position.z
-	_ok("T13c_movimiento_funciona", dz > 0.5, "delta_z=%.2f" % dz)
+	var moved: float = Vector2(player.global_position.x - start_pos.x, player.global_position.z - start_pos.z).length()
+	_ok("T13c_movimiento_funciona", moved > 0.5, "desplazamiento=%.2f" % moved)
 	_ok("T13d_sin_caida_al_infinito", player.global_position.y > -5.0,
 		"y=%.2f" % player.global_position.y)
 

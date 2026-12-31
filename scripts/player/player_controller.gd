@@ -23,7 +23,9 @@ signal died_for_match(source: Node)
 signal spawn_protection_changed(remaining: float)
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _yaw: float = 0.0
+## El jugador aparece mirando hacia el interior del distrito (esquina de la
+## manzana 0,0) en lugar de hacia el horizonte vacio.
+var _yaw: float = -2.35
 var _pitch: float = 0.0
 var _is_fps: bool = true
 var _recoil_offset: float = 0.0
@@ -49,6 +51,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Colisiones sólidas del jugador: mundo (1), vehículos (4) y NPC (8).
 	collision_mask = 1 | 4 | 8
+	rotation.y = _yaw
 	if global_position.y < FALL_LIMIT:
 		global_position = SPAWN_POSITION
 	# Rig 3D del jugador (visible en tercera persona, oculto en primera).
@@ -170,6 +173,8 @@ func _physics_process(delta: float) -> void:
 func _apply_perspective() -> void:
 	if mesh:
 		mesh.visible = not _is_fps
+	if weapon_manager != null:
+		weapon_manager.set_viewmodel_visible(_is_fps)
 	if _is_fps:
 		camera_pivot.position = Vector3(0, 1.5, 0)
 		camera.position = Vector3.ZERO

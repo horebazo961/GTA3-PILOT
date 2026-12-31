@@ -58,26 +58,22 @@ func _ready() -> void:
 	_camera.current = false
 	_cam_pivot.add_child(_camera)
 
-	for xz in [Vector3(-0.9, 0.35, 1.4), Vector3(0.9, 0.35, 1.4), Vector3(-0.9, 0.35, -1.4), Vector3(0.9, 0.35, -1.4)]:
-		var w := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.38
-		cyl.bottom_radius = 0.38
-		cyl.height = 0.28
-		w.mesh = cyl
-		w.rotation_degrees.z = 90
-		w.position = xz
-		var wm := StandardMaterial3D.new()
-		wm.albedo_color = Color(0.12, 0.12, 0.12)
-		w.material_override = wm
-		_mesh_root.add_child(w)
-
 	freeze = false
 	linear_damp = 0.05
 	angular_damp = 0.5
 
 
 func _build_mesh() -> void:
+	# SUV CC0 (Quaternius): 2.11 x 1.53 x 4.21 m, encaja con la caja de
+	# colision de 2.2 x 1.2 x 4.2. El GLB mira a +Z y el vehiculo a -Z.
+	var model := VisualAssets.instantiate(VisualAssets.VEHICLE_MODEL_PATH)
+	if model != null:
+		VisualAssets.apply_vehicle_finish(model)
+		model.rotation.y = PI
+		model.position.y = 0.02
+		_mesh_root.add_child(model)
+		return
+	# Respaldo minimo si faltara el GLB (los assets van versionados).
 	var body := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(2.0, 0.9, 4.0)
@@ -87,15 +83,6 @@ func _build_mesh() -> void:
 	mat.albedo_color = Color(0.28, 0.32, 0.22)
 	body.material_override = mat
 	_mesh_root.add_child(body)
-	var cabin := MeshInstance3D.new()
-	var cbox := BoxMesh.new()
-	cbox.size = Vector3(1.7, 0.7, 1.6)
-	cabin.mesh = cbox
-	cabin.position = Vector3(0, 1.5, 0.3)
-	var cmat := StandardMaterial3D.new()
-	cmat.albedo_color = Color(0.22, 0.26, 0.18)
-	cabin.material_override = cmat
-	_mesh_root.add_child(cabin)
 
 
 func _physics_process(delta: float) -> void:

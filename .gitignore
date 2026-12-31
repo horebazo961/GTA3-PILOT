@@ -5,6 +5,8 @@
 export.cfg
 export_presets.cfg
 *.import
+# Texturas que el importador de Godot extrae de los .glb (se regeneran al importar)
+assets/visual/**/*_T_*.png
 
 # System / OS
 .DS_Store
