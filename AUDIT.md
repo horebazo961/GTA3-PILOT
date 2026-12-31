@@ -117,8 +117,10 @@ rojo. El resultado más reciente está en la pestaña **Actions** del repositori
   `assets/` (72 archivos en la línea base: personajes/animaciones de Quaternius,
   14 `.glb` visuales CC0 y `.gitkeep`).
 
-Los `.import`, las texturas `*_T_*.png` extraídas por Godot y `.godot/` están
-ignorados por `.gitignore` y se regeneran con `--import`. El detalle por modelo
+`.gitattributes` fija `eol=lf` para los archivos de texto y `binary` para
+`.glb/.bin/.png/...`, de modo que los SHA-256 del manifiesto son idénticos en
+Windows y Linux. Los `.import`, las texturas `*_T_*.png` extraídas por Godot y
+`.godot/` están ignorados por `.gitignore` y se regeneran con `--import`. El detalle por modelo
 de `assets/visual/` (autor, pack, URL de origen y licencia) está en
 `assets/visual/LICENSES.md`; el inventario general, en
 `docs/resources_licenses.md`.

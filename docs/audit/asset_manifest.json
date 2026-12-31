@@ -60,8 +60,8 @@
       "size": 332
     },
     "assets/animations/quaternius/README.md": {
-      "sha256": "25ec80e3382a6f99ffb02b9bb8d019c68571ebd0e1c44717c0c87d50aadcf353",
-      "size": 2038
+      "sha256": "33bdb38f7394e7bf06e996857ae7db0ebd753c010e7894f5918b6d05deafa5f0",
+      "size": 2073
     },
     "assets/animations/quaternius/README_UniversalAnimationLibrary.txt": {
       "sha256": "ccd02718886b5a57f10f0a8911a38cfe10c36880e1d6dfa3445923fba32d2a72",
@@ -76,8 +76,8 @@
       "size": 0
     },
     "assets/characters/quaternius/README.md": {
-      "sha256": "8313e2305d0d0fe6645a5513527fd603c3d262331e2805bdbb40f188f4b71cec",
-      "size": 4226
+      "sha256": "d91462e3285a679f03f51baf29d7724c799ba8148527b61e6f52cfe170f6697e",
+      "size": 4293
     },
     "assets/characters/quaternius/characters/bandit_female_peasant.bin": {
       "sha256": "121d6ef491b55af3059cec2b46c1860ef199a4b095e0e32c5e519f3245f2adf9",
@@ -124,56 +124,56 @@
       "size": 990808
     },
     "assets/characters/quaternius/source/base/Superhero_Female_FullBody.gltf": {
-      "sha256": "adedf28000a0716f689b009a70314506fc62f827498f77ba852acb5610f3f3f4",
-      "size": 31656
+      "sha256": "aa142cf9c7d728849b772fe13ce47273003f8b63b77604e556696cddf21638be",
+      "size": 33712
     },
     "assets/characters/quaternius/source/base/Superhero_Male_FullBody.bin": {
       "sha256": "459003f9745853ae562a85506a2b94dd56515c1f37728f9fa3d2ce1a3e4cd92f",
       "size": 720076
     },
     "assets/characters/quaternius/source/base/Superhero_Male_FullBody.gltf": {
-      "sha256": "e7fcea214ecf8855afbf910b50de6f9c7d1decfb71ca28bad8a4481452dafeb4",
-      "size": 30989
+      "sha256": "74d34584f73129ec71b9a9434202d473fd94aa4d3ac3708353e73ca963eddf77",
+      "size": 33007
     },
     "assets/characters/quaternius/source/hair/Hair_Buns.bin": {
       "sha256": "811606cc84f0bfdefa2e6f1396f3d94c35138308a96d78a4f447b2e7dfc6ed6c",
       "size": 205916
     },
     "assets/characters/quaternius/source/hair/Hair_Buns.gltf": {
-      "sha256": "cbdd6f509ec8f1021361b53da6fa1a077b95762ebc8bc2d8acae59bb0cb263c1",
-      "size": 23807
+      "sha256": "8b305ea1c1b27f53dc97714b4989ceb140383e82ef9c511f195153824846008a",
+      "size": 25352
     },
     "assets/characters/quaternius/source/hair/Hair_SimpleParted.bin": {
       "sha256": "ecd7c81959f3985d6254458a440daaaa18a8bfbb1dbe111c68a04a72374d54db",
       "size": 51332
     },
     "assets/characters/quaternius/source/hair/Hair_SimpleParted.gltf": {
-      "sha256": "fe0f354d7f95d83d38e15c60794dcc063fa4d60550706f3d7ba51491cdc07c56",
-      "size": 23114
+      "sha256": "e3eb64bea94289754dca96ee585069f67ae7cbde5c942f8aedfa60b4ebf2d487",
+      "size": 24633
     },
     "assets/characters/quaternius/source/outfit/Female_Peasant.bin": {
       "sha256": "40eccaa2bd545c893142ef7dca0866ea8f20df3a86c67c5615024bc4fe546e83",
       "size": 658600
     },
     "assets/characters/quaternius/source/outfit/Female_Peasant.gltf": {
-      "sha256": "43ba98058b933cae9acbde0f3ef8c3dda4ba9f69f338606f9d87666d9efffb31",
-      "size": 29529
+      "sha256": "73163720eeb89a8c066d43789c9dab737d6e2da223209ea4e4956ad40789d749",
+      "size": 31452
     },
     "assets/characters/quaternius/source/outfit/Male_Peasant.bin": {
       "sha256": "e46bde795f7b69b351d322d7a5628e07131cfb48ed0afe366293f1b3f530433c",
       "size": 674764
     },
     "assets/characters/quaternius/source/outfit/Male_Peasant.gltf": {
-      "sha256": "8f5a6cf6c1cf96e0a0f8e1a861b4245d42b7f88d44e5076da3d48f3fc52f4e76",
-      "size": 32681
+      "sha256": "7e1566ebea1c88978b89e509433e660b3f01bdfea520e2236e15deafaf2ac9a0",
+      "size": 34825
     },
     "assets/characters/quaternius/source/outfit/Male_Ranger.bin": {
       "sha256": "5bbb0d42cb324c6c27ce00417e68a876d92978f07d161f83590f0d7c0570eff6",
       "size": 1746884
     },
     "assets/characters/quaternius/source/outfit/Male_Ranger.gltf": {
-      "sha256": "e1033a212332d84d98c19bc4927c621635478d0aa15d13c79da68d3ba9e0196f",
-      "size": 41447
+      "sha256": "df9e9e975814d84a16227d974b557da96278fa709ce23ff05416dddca52d5f90",
+      "size": 44167
     },
     "assets/characters/quaternius/textures/T_Eye_Brown.png": {
       "sha256": "d08e3356a83211bc6ca21fe3a8e39f4b5c1a3b8f85457fc2c0fb57be09935025",
@@ -284,8 +284,8 @@
       "size": 0
     },
     "assets/visual/LICENSES.md": {
-      "sha256": "a176255ff51016475aa217dde10ef0c66677b4209a3cb5d112ee91a940283a37",
-      "size": 3692
+      "sha256": "6504f6068b7ac514ba4d1511d5d89c79fe85a968cefe9d39ef07b51afaff9a45",
+      "size": 3749
     },
     "assets/visual/ammo/k-weapon-ammo-machinegun.glb": {
       "sha256": "db82b55efdeb85cdf16d2b08815c71c29aae9464fd3e19ddc6d74064f864334b",

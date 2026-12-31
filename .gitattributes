@@ -1,0 +1,17 @@
+# Normaliza finales de linea para que el manifiesto SHA-256 de assets/
+# (docs/audit/asset_manifest.json) sea identico en Windows y en Linux.
+* text=auto eol=lf
+
+# Binarios: nunca convertirlos ni marcarlos como texto.
+*.glb binary
+*.bin binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.exe binary
+*.pck binary
+*.dll binary
